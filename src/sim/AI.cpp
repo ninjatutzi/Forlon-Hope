@@ -33,6 +33,19 @@ void World::AIUpdateMonthly(Country& c) {
     c.armyMaintenance = (AtWarAny(c.id) || c.treasury > 50) ? 1.0 : 0.75;
     if (c.treasury < 0) { c.eduSpending = 0.05; c.armyMaintenance = AtWarAny(c.id) ? 0.85 : 0.6; }
 
+    // mobilisation: raise conscription when the pool runs dry in war, relax it in peace
+    {
+        bool war = AtWarAny(c.id);
+        int want = c.conscriptionLaw;
+        if (war && c.manpower < 4000 + c.population * 0.0005 && c.stability > 35) want = std::min(c.conscriptionLaw + 1, 3);
+        if (war && c.warExhaustion > 25 && c.manpower < 2000 && c.stability > 45) want = std::max(want, 4);
+        if (!war && c.conscriptionLaw > 1 && c.manpower > c.maxManpower * 0.6 && c.manpower > 10000) want = c.conscriptionLaw - 1;
+        if (!war && c.conscriptionLaw < 1) want = 1;
+        if (want != c.conscriptionLaw) SetConscriptionLaw(c.id, want);
+    }
+    // manufactories
+    if (c.factoriesBuilding == 0 && c.treasury > FactoryCost(c) * 2.5 + 100) BuildFactory(c.id);
+
     AIRecruit(c);
     AIDiplomacy(c);
     AIPeace(c);

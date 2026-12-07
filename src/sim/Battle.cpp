@@ -327,6 +327,8 @@ void World::EndBattle(Battle& b, int winner) {
         }
         for (CountryId o : owners[s]) {
             countries[o].warExhaustion += b.side[s].losses / 4000.0 / owners[s].size();
+            RecordLosses(o, b.side[s].losses / owners[s].size());   // the dead and crippled never return
+            countries[o].lossesBattle += b.side[s].losses / owners[s].size();
             DeductPopulation(*this, o, b.side[s].losses / owners[s].size());
         }
     }

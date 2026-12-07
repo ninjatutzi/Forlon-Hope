@@ -42,7 +42,7 @@ static Terrain TerrainFromString(const std::string& s) {
 
 static int GoodFromString(const std::string& s) {
     static const char* ids[GoodCount] = {"grain", "timber", "iron", "coal", "horses", "wool",
-                                         "wine", "saltpeter", "muskets", "cannons", "uniforms", "gunpowder"};
+                                         "wine", "saltpeter", "muskets", "cannons", "uniforms", "gunpowder", "remounts"};
     for (int i = 0; i < GoodCount; ++i)
         if (s == ids[i]) return i;
     return -1;
@@ -226,6 +226,7 @@ bool World::Load(const std::string& dir, const std::string& scenarioId, std::str
             if (id < 0) continue;
             GoodInfo& gi = goods[id];
             gi.id = g["id"]; gi.name = g["name"]; gi.basePrice = gi.price = g["price"]; gi.raw = g["raw"];
+            gi.output = g.value("output", 0.0);
             if (g.contains("inputs"))
                 for (auto& [k, v] : g["inputs"].items()) {
                     int in = GoodFromString(k);
@@ -585,9 +586,30 @@ bool World::Load(const std::string& dir, const std::string& scenarioId, std::str
     // initial derived state
     for (auto& c : countries) RecomputeModifiers(c);
     RecalcCountryTotals();
+    // resource deposits
+    for (auto& p : provinces) {
+        if (p.sea) continue;
+        float a = 1.5f + (float)(p.population / 250000.0);
+        if (p.resource == Iron && p.terrain == Terrain::Mountains) a *= 1.4f;
+        if (p.resource == Horses && p.terrain == Terrain::Steppe) a *= 1.5f;
+        if (p.resource == Timber && p.terrain == Terrain::Forest) a *= 1.3f;
+        p.resAmount = std::clamp(a, 1.0f, 7.0f);
+    }
     for (auto& c : countries) {
-        c.manpower = c.maxManpower * 0.6;
-        for (int g = 0; g < GoodCount; ++g) c.stock[g] = (g < kRawGoods ? 30.0 : 150.0) * (c.rank == 0 ? 2.0 : 1.0);
+        if (!c.alive) continue;
+        c.factories = std::max(1, (int)std::lround(c.population / 1e6 * 1.1 * (0.5 + c.literacy)));
+        c.conscriptionLaw = AtWarAny(c.id) ? 2 : 1;
+    }
+    RecalcCountryTotals();
+    for (auto& c : countries) {
+        c.manpower = c.maxManpower * 0.5;
+        for (int g = 0; g < GoodCount; ++g) c.stock[g] = 0;
+        c.stock[Grain] = 60.0 * (c.rank == 0 ? 2.0 : 1.0);
+        // a starting arsenal: enough equipment for some regiments
+        double k = c.rank == 0 ? 2.0 : (c.rank == 1 ? 1.2 : 0.6);
+        c.stock[Muskets] = 200 * k; c.stock[Uniforms] = 200 * k; c.stock[Gunpowder] = 150 * k;
+        c.stock[Cannons] = 40 * k; c.stock[Remounts] = 120 * k;
+        AutoAssignLines(c);
     }
     UpdateMarket();
     return true;

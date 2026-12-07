@@ -14,8 +14,27 @@ namespace fh {
 
 // ---------------------------------------------------------------------------
 enum class Terrain : uint8_t { Plains, Forest, Hills, Mountains, Marsh, Steppe, Count };
-enum Good : int { Grain, Timber, Iron, Coal, Horses, Wool, Wine, Saltpeter, Muskets, Cannons, Uniforms, Gunpowder, GoodCount };
+enum Good : int { Grain, Timber, Iron, Coal, Horses, Wool, Wine, Saltpeter, Muskets, Cannons, Uniforms, Gunpowder, Remounts, GoodCount };
 constexpr int kRawGoods = 8;
+constexpr int kEquipFirst = Muskets, kEquipCount = GoodCount - Muskets;  // military equipment, made in manufactories
+// strategic resources are a monthly flow (not stockpiled), like in HOI4
+inline bool IsStrategic(int g) { return g == Timber || g == Iron || g == Coal || g == Horses || g == Wool || g == Saltpeter; }
+
+// Conscription laws (HOI4-style mobilisation levels)
+struct ConscriptionLaw {
+    const char* name;
+    const char* desc;
+    double share;        // share of the (accepted) population that may serve
+    double econPenalty;  // lost tax and production
+    double stability;    // shift of the stability target
+    bool needsWar;
+};
+constexpr int kLawCount = 5;
+extern const ConscriptionLaw kLaws[kLawCount];
+
+struct Season {
+    float snow = 0, mud = 0;  // 0..1
+};
 
 struct TerrainInfo {
     std::string id, name;
@@ -28,7 +47,8 @@ struct GoodInfo {
     std::string id, name;
     float basePrice = 1, price = 1;
     bool raw = true;
-    float inputs[GoodCount] = {};
+    float inputs[GoodCount] = {};   // strategic resources needed per manufactory and month
+    float output = 0;               // equipment produced per manufactory and month (at full efficiency)
     double worldSupply = 0, worldDemand = 0;
 };
 
@@ -172,7 +192,20 @@ struct Country {
 
     double treasury = 0, literacy = 0.2, birthRate = 0.035, mortality = 0.03;
     double stability = 60, prestige = 10, warExhaustion = 0, infamy = 0, aggression = 0.2;
-    double manpower = 0, maxManpower = 0;
+    double manpower = 0, maxManpower = 0;     // available pool and its current ceiling
+    double recruitablePop = 0, menInService = 0, manpowerLost = 0;
+    double lossesBattle = 0, lossesAttrition = 0;   // cumulative statistics
+    int conscriptionLaw = 1;
+    int lawChangedSerial = -100000;
+    // manufactories & equipment lines (HOI4-style military factories)
+    int factories = 1;
+    int factoryLines[kEquipCount] = {};   // manufactories assigned per equipment type
+    bool autoLines = true;
+    int factoriesBuilding = 0;
+    float factoryProgress = 0;            // days spent on the manufactory under construction
+    double resProduced[GoodCount] = {}, resNeeded[GoodCount] = {}, resImported[GoodCount] = {}, resExported[GoodCount] = {};
+    double lineEfficiency[kEquipCount] = {};
+    bool autoImport = true;
     double population = 0;
     double researchProgress = 0;
     int currentTech = kNone;
@@ -182,7 +215,7 @@ struct Country {
     double taxRate = 0.5, eduSpending = 0.3, armyMaintenance = 1.0;
     double tradeEfficiency = 1.0;
     double navy = 0;                    // naval strength: controls strait crossings
-    double accTribute = 0, accRepIn = 0, accRepOut = 0;   // monthly accumulators
+    double accTribute = 0, accRepIn = 0, accRepOut = 0, accImports = 0, accExports = 0;   // monthly accumulators
     bool famine = false;
     double industryCapacity = 0, industryUsed = 0;
     CountryId overlord = kNone;
@@ -219,6 +252,7 @@ struct Province {
     int culture = 0, religion = 0;
     double population = 0;
     Good resource = Grain;
+    float resAmount = 2;    // deposit size of the province's resource
     int fort = 0;
     float devastation = 0;
     float siegeProgress = 0;
@@ -436,6 +470,22 @@ public:
     bool IsStrait(ProvinceId a, ProvinceId b) const;
     bool CanCrossStrait(CountryId who) const;
     float ArmySpeed(const Army& a) const;
+    int ArmyIdealSize(const Army& a) const;      // men before size penalties start
+    float ArmySizeSpeedMult(const Army& a) const;
+    float ArmySizeSupplyMult(const Army& a) const;
+    Season SeasonAt(ProvinceId p) const;
+    const char* SeasonName() const;
+    float ProvinceLat(const Province& p) const { return (float)(map.lat0 - p.cityY / map.pxPerLat); }
+    float ProvinceLon(const Province& p) const { return (float)(map.lon0 + p.cityX / map.pxPerLon); }
+    void RecordLosses(CountryId c, double men);
+    bool SetConscriptionLaw(CountryId c, int law, std::string* why = nullptr);
+    bool CanChangeLaw(const Country& c, int law, std::string* why = nullptr) const;
+    double EconPenalty(const Country& c) const { return kLaws[c.conscriptionLaw].econPenalty; }
+    bool BuildFactory(CountryId c, std::string* why = nullptr);
+    double FactoryCost(const Country& c) const { return 120.0 + c.factories * 4.0; }
+    void AutoAssignLines(Country& c);
+    void UpdateResources();
+    bool CanTrade(CountryId a, CountryId b) const;
     void UpdateArmies();
     void UpdateSieges();
     void UpdateSupply();

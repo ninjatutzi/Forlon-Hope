@@ -153,7 +153,11 @@ float World::ArmySpeed(const Army& a) const {
     if (a.general >= 0) bonus += generals[a.general].SpeedBonus();
     if (a.retreatDays > 0) bonus += 0.25f;
     if (a.supplied < 0.5f) bonus -= 0.15f;
-    return sp * (1.0f + bonus);
+    // weather of the province the army is marching through
+    ProvinceId wp = a.path.empty() ? a.location : a.path.front();
+    Season se = SeasonAt(wp);
+    float weather = 1.0f - 0.45f * se.snow - 0.4f * se.mud;
+    return sp * std::max(0.3f, 1.0f + bonus) * ArmySizeSpeedMult(a) * weather;
 }
 
 bool World::Hostile(CountryId a, CountryId b) const { return a != b && a >= 0 && b >= 0 && AtWar(a, b); }
@@ -331,29 +335,38 @@ void World::UpdateSieges() {
 
 void World::UpdateSupply() {
     // count regiments per province per "side" (owner + friends)
-    std::vector<int> regsIn(provinces.size(), 0);
-    for (auto& a : armies) if (a.alive) regsIn[a.location] += a.Size();
-    bool winter = date.month == 12 || date.month <= 2;
+    std::vector<double> loadIn(provinces.size(), 0);
+    for (auto& a : armies) {
+        if (!a.alive) continue;
+        double l = 0;
+        for (auto& r : a.regiments) l += unitTypes[r.type].supply;
+        loadIn[a.location] += l * ArmySizeSupplyMult(a);
+    }
     for (auto& a : armies) {
         if (!a.alive || a.regiments.empty()) continue;
         Country& c = countries[a.owner];
         const Province& p = provinces[a.location];
         bool friendly = p.controller == a.owner || Allied(p.controller, a.owner) || IsSubjectOf(p.controller, a.owner) ||
                         IsSubjectOf(a.owner, p.controller) || HasAccess(a.owner, p.controller);
-        double limit = (6.0 + p.population / 100000.0 * 2.0) * terrains[(int)p.terrain].supply * (1.0 + c.mods.supplyLimit);
-        if (!friendly) limit *= 0.6;
+        double limit = (8.0 + p.population / 100000.0 * 2.5) * terrains[(int)p.terrain].supply * (1.0 + c.mods.supplyLimit);
+        if (!friendly) limit *= 0.7;
         else if (p.controller == a.owner && !AtWarAny(a.owner)) limit *= 1.6;  // garrisons and barracks in peacetime
-        if (winter && p.cityX > 1150) limit *= 0.5;  // Russian winter
+        Season se = SeasonAt(a.location);
+        limit *= 1.0 - 0.55 * se.snow - 0.25 * se.mud;   // frozen roads, empty barns
+        if (date.month >= 7 && date.month <= 9) limit *= 1.15;  // after the harvest
         double gen = a.general >= 0 ? generals[a.general].SupplyBonus() : 0;
-        double load = regsIn[a.location] * std::max(0.4, 1.0 + c.mods.supplyUse - gen);
+        double load = loadIn[a.location] * std::max(0.4, 1.0 + c.mods.supplyUse - gen);
         double over = std::max(0.0, (load - limit) / std::max(1.0, limit));
-        double monthly = over * 0.045 + terrains[(int)p.terrain].attrition * 0.01 + (friendly ? 0.0 : 0.01) + (c.famine ? 0.02 : 0.0);
-        if (winter && p.cityX > 1150 && !friendly) monthly += 0.03;
+        double monthly = std::min(0.05, over * 0.025) + terrains[(int)p.terrain].attrition * 0.01 + (friendly ? 0.0 : 0.01) + (c.famine ? 0.02 : 0.0);
+        monthly += se.snow * (friendly ? 0.006 : 0.035);  // frostbite and sickness
         a.supplied = (float)std::clamp(1.0 - over, 0.0, 1.0);
         double daily = monthly / 30.0;
         float orgBonus = (float)c.mods.org + (a.general >= 0 ? generals[a.general].OrgBonus() : 0.f);
         for (auto& r : a.regiments) {
-            r.strength -= (float)(r.strength * daily);
+            float lost = (float)(r.strength * daily);
+            r.strength -= lost;
+            RecordLosses(a.owner, lost);
+            c.lossesAttrition += lost;
             if (a.battle == kNone) {
                 float rec = 0.025f * (1.0f + orgBonus) * (float)c.armyMaintenance * (0.5f + 0.5f * a.supplied);
                 r.morale = std::min(1.0f, r.morale + rec);
@@ -378,6 +391,14 @@ void World::ReinforceArmies() {
             if (add <= 0) break;
             double cost = add / 1000.0 * unitTypes[r.type].cost * 0.15;
             if (c.treasury < cost) break;
+            // replacements need equipment too
+            const UnitType& ut = unitTypes[r.type];
+            float frac = add / maxMen;
+            bool equip = true;
+            for (int g = kEquipFirst; g < GoodCount; ++g)
+                if (ut.goods[g] > 0 && c.stock[g] < ut.goods[g] * frac) equip = false;
+            if (!equip) break;
+            for (int g = kEquipFirst; g < GoodCount; ++g) c.stock[g] -= ut.goods[g] * frac;
             c.treasury -= cost;
             c.manpower -= add;
             r.experience *= r.strength / (r.strength + add);
@@ -432,7 +453,7 @@ void World::DisbandArmy(ArmyId id) {
     Army& a = armies[id];
     if (!a.alive || a.battle != kNone) return;
     Country& c = countries[a.owner];
-    for (auto& r : a.regiments) c.manpower += r.strength * 0.8;
+    for (auto& r : a.regiments) c.manpower += r.strength * 0.9;  // veterans return home
     a.regiments.clear();
     if (a.general != kNone) UnassignGeneral(a.general);
     a.alive = false;

@@ -60,10 +60,10 @@ static int RunHeadless(const std::string& dataDir, const std::string& scenario, 
                 std::printf("       tax %.0f trade %.0f trib %.0f rep %.0f | army %.0f edu %.0f adm %.0f imp %.0f paid %.0f | eff %.2f ind %.0f\n",
                             b.tax, b.trade, b.tribute, b.reparations, b.armyUpkeep, b.education, b.administration, b.imports, b.paidTribute,
                             c.tradeEfficiency, c.industryCapacity);
-                { std::string why; int ut = w.UnitTypeById("line_infantry"); w.CanRecruit(c, ut, c.capital, &why);
-                  std::printf("       recruit check: %s\n", why.empty() ? "ok" : why.c_str()); }
-                std::printf("       stock musk %.0f unif %.0f cann %.0f horse %.0f powder %.0f grain %.0f queue %zu\n", c.stock[fh::Muskets], c.stock[fh::Uniforms],
-                            c.stock[fh::Cannons], c.stock[fh::Horses], c.stock[fh::Gunpowder], c.stock[fh::Grain], c.recruitQueue.size());
+                std::printf("       law %d att %.0f bat %.0f mp %.0f/%.0f lost %.0f service %.0f | fac %d lines %d/%d/%d/%d/%d | musk %.0f unif %.0f cann %.0f rem %.0f powder %.0f grain %.0f\n",
+                            c.conscriptionLaw, c.lossesAttrition, c.lossesBattle, c.manpower, c.maxManpower, c.manpowerLost, c.menInService, c.factories, c.factoryLines[0], c.factoryLines[1],
+                            c.factoryLines[2], c.factoryLines[3], c.factoryLines[4], c.stock[fh::Muskets], c.stock[fh::Uniforms], c.stock[fh::Cannons],
+                            c.stock[fh::Remounts], c.stock[fh::Gunpowder], c.stock[fh::Grain]);
             }
         }
     }

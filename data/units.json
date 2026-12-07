@@ -203,8 +203,8 @@
    "upkeep": 1.6,
    "days": 80,
    "goods": {
-    "horses": 12,
-    "uniforms": 8
+    "uniforms": 8,
+    "remounts": 12
    },
    "fire": 0.2,
    "shock": 1.0,
@@ -233,9 +233,9 @@
    "upkeep": 1.6,
    "days": 80,
    "goods": {
-    "horses": 10,
     "muskets": 6,
-    "uniforms": 8
+    "uniforms": 8,
+    "remounts": 10
    },
    "fire": 0.7,
    "shock": 1.1,
@@ -263,8 +263,8 @@
    "upkeep": 1.7,
    "days": 90,
    "goods": {
-    "horses": 12,
-    "uniforms": 8
+    "uniforms": 8,
+    "remounts": 12
    },
    "fire": 0.0,
    "shock": 1.45,
@@ -293,9 +293,9 @@
    "upkeep": 2.2,
    "days": 100,
    "goods": {
-    "horses": 14,
     "uniforms": 10,
-    "muskets": 2
+    "muskets": 2,
+    "remounts": 14
    },
    "fire": 0.1,
    "shock": 1.85,
@@ -329,7 +329,7 @@
    "upkeep": 0.6,
    "days": 40,
    "goods": {
-    "horses": 8
+    "remounts": 8
    },
    "fire": 0.3,
    "shock": 0.8,
@@ -365,7 +365,7 @@
    "upkeep": 1.0,
    "days": 60,
    "goods": {
-    "horses": 10
+    "remounts": 10
    },
    "fire": 0.2,
    "shock": 1.2,
@@ -394,8 +394,8 @@
    "days": 90,
    "goods": {
     "cannons": 12,
-    "horses": 4,
-    "uniforms": 4
+    "uniforms": 4,
+    "remounts": 4
    },
    "fire": 2.3,
    "shock": 0.1,
@@ -426,8 +426,8 @@
    "days": 100,
    "goods": {
     "cannons": 8,
-    "horses": 10,
-    "uniforms": 4
+    "uniforms": 4,
+    "remounts": 10
    },
    "fire": 1.8,
    "shock": 0.2,
@@ -456,7 +456,7 @@
    "days": 100,
    "goods": {
     "cannons": 16,
-    "horses": 6
+    "remounts": 6
    },
    "fire": 1.3,
    "shock": 0.0,
