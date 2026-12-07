@@ -1,0 +1,100 @@
+// Forlon Hope - a Napoleonic grand strategy game.
+#include <cstdio>
+#include <algorithm>
+#include <cstring>
+#include <string>
+
+#include "game/Game.h"
+#include "world/World.h"
+
+#ifndef FH_DATA_DIR
+#define FH_DATA_DIR "."
+#endif
+
+static std::string FindDataDir(const char* argv0) {
+    // prefer the working directory, then the source tree the binary was built from
+    FILE* f = std::fopen("data/countries.json", "rb");
+    if (f) { std::fclose(f); return "."; }
+    std::string exe = argv0;
+    auto slash = exe.find_last_of("/\\");
+    if (slash != std::string::npos) {
+        std::string dir = exe.substr(0, slash);
+        for (const char* up : {"/..", "/../..", ""}) {
+            std::string d = dir + up;
+            FILE* g = std::fopen((d + "/data/countries.json").c_str(), "rb");
+            if (g) { std::fclose(g); return d; }
+        }
+    }
+    return FH_DATA_DIR;
+}
+
+static int RunHeadless(const std::string& dataDir, int days, unsigned seed) {
+    fh::World w;
+    std::string err;
+    if (!w.Load(dataDir, err)) { std::fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
+    w.rng.seed(seed);
+    w.observerMode = true;
+    std::printf("Loaded %zu provinces, %zu countries, %zu armies. Start %s\n", w.provinces.size(), w.countries.size(),
+                w.armies.size(), w.date.ToString().c_str());
+    size_t msgShown = 0;
+    for (int d = 0; d < days; ++d) {
+        w.AdvanceDay();
+        w.popups.clear();
+        for (; msgShown < w.messages.size(); ++msgShown) {
+            auto& m = w.messages[msgShown];
+            if (m.type == fh::MsgType::War || m.type == fh::MsgType::Diplomacy || m.type == fh::MsgType::Event)
+                std::printf("[%s] %s\n", m.date.Short().c_str(), m.text.c_str());
+        }
+        if (msgShown > w.messages.size()) msgShown = w.messages.size();
+        if (w.date.day == 1 && w.date.month == 1) {
+            std::printf("==== %d ====\n", w.date.year);
+            for (auto& c : w.countries) {
+                if (!c.alive || c.rank > 1) continue;
+                int regs = 0, men = 0;
+                for (auto& a : w.armies) if (a.alive && a.owner == c.id) { regs += a.Size(); men += w.ArmyMen(a); }
+                std::printf("  %-4s prov %3d pop %5.1fM tre %7.0f inc %6.1f exp %6.1f regs %4d men %7d mp %7.0f lit %.2f stab %3.0f tech %d WE %.0f\n",
+                            c.tag.c_str(), w.CountryProvinceCount(c.id), c.population / 1e6, c.treasury, c.budget.Income(),
+                            c.budget.Expenses(), regs, men, c.manpower, c.literacy, c.stability,
+                            (int)std::count(c.techs.begin(), c.techs.end(), true), c.warExhaustion);
+                auto& b = c.budget;
+                std::printf("       tax %.0f trade %.0f trib %.0f rep %.0f | army %.0f edu %.0f adm %.0f imp %.0f paid %.0f | eff %.2f ind %.0f\n",
+                            b.tax, b.trade, b.tribute, b.reparations, b.armyUpkeep, b.education, b.administration, b.imports, b.paidTribute,
+                            c.tradeEfficiency, c.industryCapacity);
+                { std::string why; int ut = w.UnitTypeById("line_infantry"); w.CanRecruit(c, ut, c.capital, &why);
+                  std::printf("       recruit check: %s\n", why.empty() ? "ok" : why.c_str()); }
+                std::printf("       stock musk %.0f unif %.0f cann %.0f horse %.0f powder %.0f grain %.0f queue %zu\n", c.stock[fh::Muskets], c.stock[fh::Uniforms],
+                            c.stock[fh::Cannons], c.stock[fh::Horses], c.stock[fh::Gunpowder], c.stock[fh::Grain], c.recruitQueue.size());
+            }
+        }
+    }
+    int battles = 0;
+    for (auto& b : w.battles) if (!b.active) ++battles;
+    std::printf("Finished %s, %d battles fought\n", w.date.ToString().c_str(), battles);
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    std::string dataDir = FindDataDir(argv[0]);
+    fh::GameOptions opt;
+    for (int i = 1; i < argc; ++i) {
+        if (!std::strcmp(argv[i], "--simulate") && i + 1 < argc) {
+            int days = std::atoi(argv[++i]);
+            unsigned seed = (i + 1 < argc) ? (unsigned)std::atoi(argv[i + 1]) : 1805u;
+            return RunHeadless(dataDir, days, seed);
+        }
+        if (!std::strcmp(argv[i], "--data") && i + 1 < argc) dataDir = argv[++i];
+        else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) opt.screenshotPath = argv[++i];
+        else if (!std::strcmp(argv[i], "--country") && i + 1 < argc) opt.autoCountry = argv[++i];
+        else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) opt.exitAfterFrames = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--days") && i + 1 < argc) opt.skipDays = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--zoom") && i + 3 < argc) {
+            opt.camX = (float)std::atof(argv[++i]);
+            opt.camY = (float)std::atof(argv[++i]);
+            opt.camZoom = (float)std::atof(argv[++i]);
+        } else if (!std::strcmp(argv[i], "--open") && i + 1 < argc) opt.openPanel = argv[++i];
+        else if (!std::strcmp(argv[i], "--width") && i + 1 < argc) opt.width = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--height") && i + 1 < argc) opt.height = std::atoi(argv[++i]);
+    }
+    fh::Game game(dataDir, opt);
+    return game.Run();
+}
