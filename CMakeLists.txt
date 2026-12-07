@@ -74,3 +74,13 @@ endif()
 if(APPLE)
   target_link_libraries(forlon_hope PRIVATE "-framework IOKit" "-framework Cocoa" "-framework OpenGL")
 endif()
+if(MINGW)
+  target_link_options(forlon_hope PRIVATE -static -static-libgcc -static-libstdc++ -mwindows)
+endif()
+
+# --- launcher: compiles the game if needed, then starts it -------------------
+add_executable(ForlonHope ${CMAKE_SOURCE_DIR}/tools/launcher/launcher.cpp)
+set_target_properties(ForlonHope PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
+if(MINGW)
+  target_link_options(ForlonHope PRIVATE -static -static-libgcc -static-libstdc++)
+endif()

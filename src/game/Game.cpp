@@ -392,6 +392,9 @@ void GameImpl::ApplyOpenPanel() {
         mr_.MarkDirty();
     }
     if (p == "menu") st_.menuOpen = true;
+    if (p == "diplomacy")
+        for (auto& c : w_->countries)
+            if (c.alive && c.rank == 0 && c.id != w_->player) { st_.diploTarget = c.id; break; }
     if (p == "army") {
         for (auto& a : w_->armies)
             if (a.alive && a.owner == w_->player && !a.regiments.empty()) { st_.selectedArmies = {a.id}; break; }

@@ -3,3 +3,5 @@ build-*/
 tools/.cache/
 __pycache__/
 *.pyc
+/ForlonHope
+/build-win/
