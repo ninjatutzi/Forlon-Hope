@@ -154,6 +154,48 @@ void DrawIcon(ImDrawList* dl, ImVec2 p, float s, Icon icon) {
             dl->AddCircleFilled(P(0.1f, 0.9f), 0.07f * s, hilt);
             break;
         }
+        case Icon::Infantry: {
+            // three soldiers in a rank with shouldered muskets
+            for (int k = 0; k < 3; ++k) {
+                float ox = 0.18f + k * 0.29f, oy = 0.08f + (k % 2) * 0.04f;
+                dl->AddLine(P(ox + 0.12f, oy), P(ox + 0.12f, oy + 0.62f), C(110, 76, 44), lw);
+                dl->AddRectFilled(P(ox - 0.07f, oy + 0.06f), P(ox + 0.07f, oy + 0.18f), C(30, 28, 32));
+                dl->AddCircleFilled(P(ox, oy + 0.24f), 0.065f * s, C(236, 200, 160));
+                dl->AddRectFilled(P(ox - 0.09f, oy + 0.31f), P(ox + 0.09f, oy + 0.62f), C(44, 66, 132));
+                dl->AddLine(P(ox - 0.08f, oy + 0.33f), P(ox + 0.08f, oy + 0.58f), C(240, 240, 230), lw * 0.6f);
+                dl->AddRectFilled(P(ox - 0.08f, oy + 0.62f), P(ox + 0.08f, oy + 0.86f), C(225, 225, 215));
+            }
+            break;
+        }
+        case Icon::Cavalry: {
+            // a horseman
+            ImU32 horse = C(120, 78, 45);
+            dl->AddEllipseFilled(P(0.46f, 0.62f), ImVec2(0.3f * s, 0.13f * s), horse);
+            dl->AddQuadFilled(P(0.68f, 0.56f), P(0.80f, 0.30f), P(0.92f, 0.36f), P(0.78f, 0.62f), horse);   // neck
+            dl->AddEllipseFilled(P(0.90f, 0.34f), ImVec2(0.08f * s, 0.05f * s), horse, 0.5f);               // head
+            for (float x : {0.24f, 0.34f, 0.58f, 0.68f}) dl->AddLine(P(x, 0.68f), P(x + (x < 0.5f ? -0.04f : 0.04f), 0.94f), horse, lw * 1.3f);
+            dl->AddLine(P(0.16f, 0.58f), P(0.06f, 0.78f), C(60, 40, 25), lw * 1.5f);                        // tail
+            dl->AddRectFilled(P(0.38f, 0.24f), P(0.54f, 0.52f), C(44, 66, 132));                            // rider
+            dl->AddCircleFilled(P(0.46f, 0.18f), 0.07f * s, C(236, 200, 160));
+            dl->AddRectFilled(P(0.39f, 0.03f), P(0.53f, 0.13f), C(30, 28, 32));
+            dl->AddLine(P(0.52f, 0.30f), P(0.74f, 0.04f), C(210, 212, 220), lw * 1.2f);                     // sabre
+            break;
+        }
+        case Icon::Artillery: {
+            // a field gun
+            dl->AddQuadFilled(P(0.18f, 0.48f), P(0.92f, 0.30f), P(0.94f, 0.40f), P(0.22f, 0.60f), C(50, 50, 56));   // barrel
+            dl->AddCircleFilled(P(0.92f, 0.35f), 0.05f * s, C(30, 30, 34));
+            dl->AddLine(P(0.30f, 0.62f), P(0.04f, 0.86f), C(110, 76, 44), lw * 2.2f);                                  // trail
+            dl->AddCircleFilled(P(0.38f, 0.66f), 0.24f * s, C(120, 80, 45));                                           // wheel
+            dl->AddCircle(P(0.38f, 0.66f), 0.24f * s, C(60, 40, 22), 20, lw * 1.2f);
+            for (int k = 0; k < 4; ++k) {
+                float a = k * 0.785f;
+                dl->AddLine(P(0.38f + std::cos(a) * 0.22f, 0.66f + std::sin(a) * 0.22f), P(0.38f - std::cos(a) * 0.22f, 0.66f - std::sin(a) * 0.22f),
+                            C(60, 40, 22), lw * 0.8f);
+            }
+            dl->AddCircleFilled(P(0.38f, 0.66f), 0.05f * s, C(60, 40, 22));
+            break;
+        }
         default: break;
     }
 }

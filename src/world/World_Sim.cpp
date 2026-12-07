@@ -20,6 +20,7 @@ void World::AdvanceDay() {
     bool newMonth = date.Advance();
 
     UpdateArmies();
+    UpdateDetachments();
     UpdateBattles();
     UpdateSieges();
     UpdateSupply();

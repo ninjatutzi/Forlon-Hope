@@ -221,8 +221,19 @@ void GameImpl::Keyboard() {
     int mm = (int)st_.mapMode, n = (int)MapMode::Count;
     if (IsKeyPressed(KEY_E)) st_.mapMode = (MapMode)((mm + 1) % n);
     if (IsKeyPressed(KEY_Q)) st_.mapMode = (MapMode)((mm + n - 1) % n);
+    if (IsKeyPressed(KEY_R) && w_->player >= 0) {
+        if (st_.recruitOpen) st_.recruitOpen = false;
+        else {
+            st_.recruitOpen = true;
+            st_.recruitProvince = kNone;
+            st_.recruitTarget = kNone;
+            if (st_.selectedArmies.size() == 1 && w_->armies[st_.selectedArmies[0]].owner == w_->player) st_.recruitTarget = st_.selectedArmies[0];
+            else if (st_.selectedProvince >= 0) st_.recruitProvince = st_.selectedProvince;
+        }
+    }
     if (IsKeyPressed(KEY_ESCAPE)) {
-        if (st_.declareOpen) st_.declareOpen = false;
+        if (st_.recruitOpen) st_.recruitOpen = false;
+        else if (st_.declareOpen) st_.declareOpen = false;
         else if (st_.peaceOpen) st_.peaceOpen = false;
         else if (st_.screen != Screen::None) st_.screen = Screen::None;
         else if (!st_.selectedArmies.empty() || st_.selectedProvince >= 0) { st_.selectedArmies.clear(); st_.selectedProvince = kNone; }
@@ -554,6 +565,18 @@ void GameImpl::ApplyOpenPanel() {
     if (p == "army") {
         for (auto& a : w_->armies)
             if (a.alive && a.owner == w_->player && !a.regiments.empty()) { st_.selectedArmies = {a.id}; break; }
+    }
+    if (p == "recruit" || p == "recruit-army") {
+        st_.recruitOpen = true;
+        if (p == "recruit-army")
+            for (auto& a : w_->armies)
+                if (a.alive && a.owner == w_->player && a.general >= 0 && a.location != w_->countries[w_->player].capital) {
+                    st_.recruitTarget = a.id;
+                    st_.selectedArmies = {a.id};
+                    w_->Recruit(w_->player, 0, w_->countries[w_->player].capital, a.id);
+                    w_->Recruit(w_->player, 0, w_->countries[w_->player].capital, a.id);
+                    break;
+                }
     }
     if (p == "province" && w_->player >= 0) st_.selectedProvince = w_->countries[w_->player].capital;
     if (p == "peace") {

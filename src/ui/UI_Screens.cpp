@@ -63,6 +63,51 @@ void UI::MilitaryScreen(UIState& st) {
     ImGui::SameLine();
     ImGui::Text("Monthly upkeep: %.1f gold", w_->ArmyUpkeep(c));
     ImGui::Spacing();
+    Heading(fonts_.heading, "Recruitment");
+    ImGui::PushStyleColor(ImGuiCol_Button, Col(150, 70, 45));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, Col(175, 90, 55));
+    ImGui::PushStyleColor(ImGuiCol_Text, Col(255, 245, 225));
+    if (ImGui::Button("+  Raise regiments...  (R)", {S(240), S(28)})) {
+        st.recruitOpen = true;
+        st.recruitProvince = kNone;
+        st.screen = Screen::None;
+    }
+    ImGui::PopStyleColor(3);
+    Tip("Choose an army, a province and the regiments. New regiments join their army on their own when trained.");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%d regiments in training", (int)c.recruitQueue.size());
+    if (!c.recruitQueue.empty() &&
+        ImGui::BeginTable("queue", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH,
+                          {0, std::min(S(150), (c.recruitQueue.size() + 1) * ImGui::GetFrameHeightWithSpacing())})) {
+        ImGui::TableSetupColumn("Regiment");
+        ImGui::TableSetupColumn("For");
+        ImGui::TableSetupColumn("Progress", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, S(30));
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < c.recruitQueue.size(); ++i) {
+            auto& q = c.recruitQueue[i];
+            ImGui::PushID((int)i);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::Text("%s (%s)", w_->unitTypes[q.unitType].name.c_str(), w_->provinces[q.province].name.c_str());
+            ImGui::TableNextColumn();
+            if (q.targetArmy >= 0) {
+                if (ImGui::Selectable(w_->armies[q.targetArmy].name.c_str())) { st.recruitOpen = true; st.recruitTarget = q.targetArmy; st.recruitProvince = q.province; st.screen = Screen::None; }
+            } else ImGui::TextDisabled("Reserve");
+            ImGui::TableNextColumn();
+            char b[32];
+            std::snprintf(b, sizeof b, "%d days", q.daysLeft);
+            ImGui::ProgressBar(1.f - (float)q.daysLeft / std::max(1, q.totalDays), {-1, S(16)}, b);
+            ImGui::TableNextColumn();
+            bool cancel = ImGui::SmallButton("x");
+            Tip("Cancel: men and equipment return, 75% of the gold is refunded.");
+            ImGui::PopID();
+            if (cancel) { w_->CancelRecruit(me, i); break; }
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Spacing();
     Heading(fonts_.heading, "Armies");
     if (ImGui::BeginTable("armies", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH, {0, -4})) {
         ImGui::TableSetupColumn("Army");

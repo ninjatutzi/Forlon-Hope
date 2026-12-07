@@ -161,6 +161,7 @@ struct Army {
     bool alive = true;
     bool aiHold = false;          // AI: keep as garrison
     int aiTarget = kNone;
+    ArmyId mergeInto = kNone;     // reinforcement detachment: marches to this army and joins it
 
     int Size() const { return (int)regiments.size(); }
 };
@@ -170,6 +171,7 @@ struct RecruitOrder {
     ProvinceId province = kNone;
     int daysLeft = 0;
     int totalDays = 1;
+    ArmyId targetArmy = kNone;   // join this army when trained (kNone: the reserve in the province)
 };
 
 struct FlagSpec {
@@ -466,7 +468,12 @@ public:
 
     // --- military (World_Military.cpp)
     bool CanRecruit(const Country& c, int unitType, ProvinceId where, std::string* why = nullptr) const;
-    bool Recruit(CountryId c, int unitType, ProvinceId where);
+    bool Recruit(CountryId c, int unitType, ProvinceId where, ArmyId targetArmy = kNone);
+    void CancelRecruit(CountryId c, size_t queueIndex);          // refunds the men, equipment and 75% of the gold
+    void SendToArmy(ArmyId detachment, ArmyId target);           // detachment marches to the army and merges
+    void UpdateDetachments();
+    // own provinces sorted by marching days to the army (where new regiments for it should be raised)
+    std::vector<std::pair<ProvinceId, float>> RecruitProvincesFor(ArmyId target) const;
     void UpdateRecruitment(Country& c);
     ArmyId CreateArmy(CountryId owner, ProvinceId where, const std::string& name);
     std::string NextArmyName(CountryId owner) const;

@@ -49,7 +49,7 @@ bool World::CanRecruit(const Country& c, int ut, ProvinceId where, std::string* 
     return true;
 }
 
-bool World::Recruit(CountryId cid, int ut, ProvinceId where) {
+bool World::Recruit(CountryId cid, int ut, ProvinceId where, ArmyId targetArmy) {
     Country& c = countries[cid];
     if (!CanRecruit(c, ut, where)) return false;
     const UnitType& t = unitTypes[ut];
@@ -57,7 +57,7 @@ bool World::Recruit(CountryId cid, int ut, ProvinceId where) {
     c.manpower -= t.men;
     for (int g = 0; g < GoodCount; ++g) c.stock[g] -= t.goods[g];
     int days = std::max(10, (int)(t.days * (c.recruitQueue.size() > 6 ? 1.25 : 1.0)));
-    c.recruitQueue.push_back({ut, where, days, days});
+    c.recruitQueue.push_back({ut, where, days, days, targetArmy});
     return true;
 }
 
@@ -68,15 +68,41 @@ void World::UpdateRecruitment(Country& c) {
         // find or create the reserve depot in that province
         ProvinceId loc = it->province;
         if (provinces[loc].controller != c.id) loc = c.capital;
+        Regiment r;
+        r.type = it->unitType;
+        r.strength = (float)unitTypes[r.type].men;
+        r.morale = 0.7f;
+        ArmyId tgt = it->targetArmy;
+        bool tgtOk = tgt >= 0 && tgt < (int)armies.size() && armies[tgt].alive && armies[tgt].owner == c.id;
+        if (tgtOk && armies[tgt].location == loc && armies[tgt].battle == kNone) {
+            // the army waits in the province: the regiment joins at once
+            armies[tgt].regiments.push_back(r);
+            if (c.id == player && !observerMode)
+                Log(MsgType::Info, "A new regiment of " + unitTypes[r.type].name + " has joined " + armies[tgt].name + " in " + provinces[loc].name + ".", loc);
+            it = c.recruitQueue.erase(it);
+            continue;
+        }
+        if (tgtOk) {
+            // march to the army: one detachment per province and target
+            ArmyId det = kNone;
+            for (auto& a : armies)
+                if (a.alive && a.owner == c.id && a.location == loc && a.mergeInto == tgt && a.battle == kNone) { det = a.id; break; }
+            if (det == kNone) {
+                det = CreateArmy(c.id, loc, "Reinforcements for " + armies[tgt].name);
+                armies[det].mergeInto = tgt;
+            }
+            armies[det].regiments.push_back(r);
+            MoveArmy(det, armies[tgt].location);
+            if (c.id == player && !observerMode)
+                Log(MsgType::Info, "A new regiment of " + unitTypes[r.type].name + " marches from " + provinces[loc].name + " to join " + armies[tgt].name + ".", loc);
+            it = c.recruitQueue.erase(it);
+            continue;
+        }
         ArmyId depot = kNone;
         for (auto& a : armies)
             if (a.alive && a.owner == c.id && a.location == loc && a.general == kNone && a.battle == kNone &&
                 a.path.empty() && a.name.rfind("Reserve", 0) == 0) { depot = a.id; break; }
         if (depot == kNone) depot = CreateArmy(c.id, loc, "Reserve of " + provinces[loc].name);
-        Regiment r;
-        r.type = it->unitType;
-        r.strength = (float)unitTypes[r.type].men;
-        r.morale = 0.7f;
         armies[depot].regiments.push_back(r);
         if (c.id == player && !observerMode)
             Log(MsgType::Info, "A new regiment of " + unitTypes[r.type].name + " has been raised in " + provinces[loc].name + ".", loc);
@@ -405,6 +431,79 @@ void World::ReinforceArmies() {
             r.strength += add;
         }
     }
+}
+
+void World::CancelRecruit(CountryId cid, size_t i) {
+    Country& c = countries[cid];
+    if (i >= c.recruitQueue.size()) return;
+    const UnitType& t = unitTypes[c.recruitQueue[i].unitType];
+    c.treasury += t.cost * 0.75;
+    c.manpower += t.men;
+    for (int g = 0; g < GoodCount; ++g) c.stock[g] += t.goods[g];
+    c.recruitQueue.erase(c.recruitQueue.begin() + i);
+}
+
+void World::SendToArmy(ArmyId det, ArmyId target) {
+    if (det < 0 || target < 0 || det == target) return;
+    Army& d = armies[det];
+    const Army& t = armies[target];
+    if (!d.alive || !t.alive || d.owner != t.owner || d.battle != kNone) return;
+    d.mergeInto = target;
+    if (d.name.rfind("Reserve", 0) == 0) d.name = "Reinforcements for " + t.name;
+    if (d.location == t.location && t.battle == kNone) { MergeArmies(target, det); return; }
+    MoveArmy(det, t.location);
+}
+
+void World::UpdateDetachments() {
+    for (size_t i = 0; i < armies.size(); ++i) {
+        Army& d = armies[i];
+        if (!d.alive || d.mergeInto == kNone || d.battle != kNone) continue;
+        ArmyId tid = d.mergeInto;
+        if (tid < 0 || tid >= (int)armies.size() || !armies[tid].alive || armies[tid].owner != d.owner) {
+            // the army is gone: wait as a reserve where we are
+            d.mergeInto = kNone;
+            d.name = "Reserve of " + provinces[d.location].name;
+            continue;
+        }
+        const Army& t = armies[tid];
+        if (d.location == t.location) {
+            if (t.battle == kNone && d.retreatDays <= 0) {
+                std::string tname = t.name;
+                int n = d.Size();
+                MergeArmies(tid, (ArmyId)i);
+                if (d.owner == player && !observerMode)
+                    Log(MsgType::Info, std::to_string(n) + (n == 1 ? " new regiment has" : " new regiments have") + " joined " + tname + ".", t.location);
+            }
+            continue;
+        }
+        // follow the army when it moves
+        if (d.retreatDays <= 0 && (d.path.empty() || d.path.back() != t.location)) MoveArmy((ArmyId)i, t.location);
+    }
+}
+
+std::vector<std::pair<ProvinceId, float>> World::RecruitProvincesFor(ArmyId target) const {
+    std::vector<std::pair<ProvinceId, float>> out;
+    if (target < 0 || target >= (int)armies.size() || !armies[target].alive) return out;
+    const Army& t = armies[target];
+    for (auto& p : provinces) {
+        if (p.sea || p.owner != t.owner || p.controller != t.owner) continue;
+        float d = 0;
+        if (p.id != t.location) {
+            // marching days of a fresh infantry detachment
+            Army probe;
+            probe.owner = t.owner;
+            probe.location = p.id;
+            probe.alive = true;
+            Regiment r;
+            r.type = 0;
+            probe.regiments.push_back(r);
+            d = EstimateTravelDays(probe, t.location);
+            if (d < 0) continue;
+        }
+        out.push_back({p.id, d});
+    }
+    std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return a.second < b.second; });
+    return out;
 }
 
 void World::MergeArmies(ArmyId into, ArmyId from) {

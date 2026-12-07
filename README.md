@@ -71,6 +71,7 @@ The game opens on a title screen with the map of Europe drifting behind the menu
 | Right click | March the selected armies |
 | Space · 1–5 | Pause · game speed |
 | Q / E | Previous / next map mode |
+| R | Raise regiments (for the selected army, or in the selected province) |
 | F1–F11 | Military, Generals, Diplomacy, Wars, Economy, Production, Research, Population, Ledger, Messages, Help |
 | Esc | Close windows · in-game menu |
 | Ctrl + Plus / Minus / 0 | Interface size larger / smaller / reset |
@@ -81,6 +82,7 @@ The game opens on a title screen with the map of Europe drifting behind the menu
 
 ### Armies, regiments and generals
 * **Regiment types** include line infantry, grenadiers, light infantry, riflemen, guards, militia, hussars, dragoons, lancers, cuirassiers, cossacks, janissaries, sipahis, and foot, horse and siege artillery. Each has its own fire, shock, defence, morale, discipline, skirmish, pursuit, anti-cavalry, speed and supply values, so the biggest army does not automatically win.
+* **Raising regiments.** Select an army and click **"+ Raise regiments for this army"** (or press **R**). The recruitment window works in three steps: (1) choose the army (or "Reserve"), (2) choose the province to raise them in, sorted by marching days to the army, and (3) click **Raise**, **x3** or **x5** on a regiment card. Each card shows men, cost, training time, equipment and bars for fire, shock, defence, morale and speed. The right side previews the army after training (infantry/cavalry/artillery bar, size limit and command limit) and lists the regiments in training (the **x** button cancels and refunds them). Trained regiments join the army directly if it is in the same province. Otherwise they march to it as "Reinforcements for ..." and merge on their own, following it if it moves. Reserves and small armies can be sent to another army with **"Send to army..."**. The Military screen (F1) lists the whole recruitment queue.
 * **Battles** run in skirmish, fire and shock phases each day. Terrain limits the frontage, and fortresses and rivers favour the defender.
 * **Reinforcing battles.** Battles last several days, and armies of every nation on a side can march in and join while they are fought. The army panel lists "Battles nearby" with the marching time, and the battle view shows reinforcements on the way. An ally that is not yet in the war can join the war and the battle together. AI allies hurry to battles their side is losing.
 * **Generals.** Great powers have about 8–12 generals and small states about 4. Generals have attack, defence, manoeuvre and logistics skills plus traits. In battle every commander starts from a solid professional base (3) and adds half his attack or defence skill, and an army without a general fights at the base value. A great general therefore tips the scales but cannot win a battle on his own; troops, numbers, terrain and morale still decide. Experienced generals can be promoted to **Field Marshal**, which doubles the command limit and adds bonuses.

@@ -148,7 +148,7 @@ void World::AIOrganizeArmies(Country& c) {
     // reserves: merge into a commanded army in the same province, or march to the nearest one
     for (ArmyId r : mine) {
         Army& res = armies[r];
-        if (!res.alive || res.general != kNone || !res.path.empty()) continue;
+        if (!res.alive || res.general != kNone || !res.path.empty() || res.mergeInto != kNone) continue;
         ArmyId best = kNone;
         float bestD = 1e9f;
         for (ArmyId a : mine) {
@@ -215,7 +215,7 @@ void World::AIMilitary(Country& c) {
 
     for (ArmyId id : mine) {
         Army& a = armies[id];
-        if (!a.alive || a.regiments.empty()) continue;
+        if (!a.alive || a.regiments.empty() || a.mergeInto != kNone) continue;
         double myStr = ArmyStrength(a);
         float morale = ArmyMorale(a);
         int men = ArmyMen(a);

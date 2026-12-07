@@ -195,6 +195,7 @@ void UI::Draw(UIState& st) {
     if (st.declareOpen) DeclareWarDialog(st);
     if (st.menuOpen) InGameMenu(st);
     if (st.settingsOpen) st.settingsOpen = DrawSettingsWindow();
+    if (st.recruitOpen) RecruitWindow(st);
     Popups(st);
 }
 
@@ -450,7 +451,8 @@ void UI::Outliner(UIState& st) {
         for (size_t i = 0; i < c.recruitQueue.size() && i < 8; ++i) {
             auto& q = c.recruitQueue[i];
             char lbl[96];
-            std::snprintf(lbl, sizeof lbl, "%s (%s)", w_->unitTypes[q.unitType].name.c_str(), w_->provinces[q.province].name.c_str());
+            std::snprintf(lbl, sizeof lbl, "%s -> %s", w_->unitTypes[q.unitType].name.c_str(),
+                          q.targetArmy >= 0 ? w_->armies[q.targetArmy].name.c_str() : w_->provinces[q.province].name.c_str());
             ImGui::ProgressBar(1.f - (float)q.daysLeft / std::max(1, q.totalDays), {-1, S(16)}, lbl);
         }
         if (c.recruitQueue.size() > 8) ImGui::TextDisabled("... and %d more", (int)c.recruitQueue.size() - 8);
@@ -548,33 +550,24 @@ void UI::ProvincePanel(UIState& st) {
     // recruitment
     if (me >= 0 && p.owner == me && p.controller == me) {
         ImGui::Separator();
-        ImGui::PushFont(fonts_.heading, 0);
-        ImGui::TextUnformatted("Raise regiments");
-        ImGui::PopFont();
+        ImGui::PushStyleColor(ImGuiCol_Button, Col(150, 70, 45));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, Col(175, 90, 55));
+        ImGui::PushStyleColor(ImGuiCol_Text, Col(255, 245, 225));
+        if (ImGui::Button("+  Raise regiments here...  (R)", {-1, S(30)})) {
+            st.recruitOpen = true;
+            st.recruitTarget = kNone;
+            for (ArmyId o : w_->ArmiesAt(p.id))
+                if (w_->armies[o].owner == me && w_->armies[o].mergeInto == kNone) { st.recruitTarget = o; break; }
+            st.recruitProvince = p.id;
+        }
+        ImGui::PopStyleColor(3);
         Country& c = w_->countries[me];
-        int col = 0;
-        for (size_t u = 0; u < w_->unitTypes.size(); ++u) {
-            const UnitType& t = w_->unitTypes[u];
-            std::string why;
-            bool ok = w_->CanRecruit(c, (int)u, p.id, &why);
-            if (!ok && (why == "Not available to our nation" || why == "Requires a suitable culture" || why == "Only great powers may raise a Guard")) continue;
-            if (col++ % 2) ImGui::SameLine();
-            ImGui::BeginDisabled(!ok);
-            char lbl[80];
-            std::snprintf(lbl, sizeof lbl, "%s##r%zu", t.name.c_str(), u);
-            if (ImGui::Button(lbl, {S(185), 0})) w_->Recruit(me, (int)u, p.id);
-            ImGui::EndDisabled();
-            if (ImGui::BeginItemTooltip()) {
-                ImGui::Text("%s: %d men, %.0f gold, %d days", t.name.c_str(), t.men, t.cost, t.days);
-                std::string eq;
-                for (int g = kEquipFirst; g < GoodCount; ++g)
-                    if (t.goods[g] > 0) { char e[48]; std::snprintf(e, sizeof e, "%s%.0f %s", eq.empty() ? "" : ", ", t.goods[g], w_->goods[g].name.c_str()); eq += e; }
-                ImGui::Text("Equipment: %s", eq.c_str());
-                ImGui::Text("Fire %.1f  Shock %.1f  Defence %.1f  Morale %.1f  Discipline %.2f", t.fire, t.shock, t.defense, t.morale, t.discipline);
-                ImGui::Text("Skirmish %.1f  Pursuit %.1f  Anti-cavalry %.1f  Speed %.0f km/day", t.skirmish, t.pursuit, t.antiCav, t.speed);
-                if (!ok) ImGui::TextColored(Col(160, 40, 30), "%s", why.c_str());
-                ImGui::EndTooltip();
-            }
+        for (auto& q : c.recruitQueue) {
+            if (q.province != p.id) continue;
+            char lbl[160];
+            std::snprintf(lbl, sizeof lbl, "%s -> %s  (%d days)", w_->unitTypes[q.unitType].name.c_str(),
+                          q.targetArmy >= 0 ? w_->armies[q.targetArmy].name.c_str() : "reserve", q.daysLeft);
+            ImGui::ProgressBar(1.f - (float)q.daysLeft / std::max(1, q.totalDays), {-1, S(16)}, lbl);
         }
     }
     ImGui::End();
@@ -663,9 +656,55 @@ void UI::ArmyPanel(UIState& st) {
             ImGui::EndCombo();
         }
     }
+    // reinforcements
+    if (mine) {
+        ImGui::Separator();
+        Country& c = w_->countries[me];
+        int training = 0, marching = 0;
+        for (auto& q : c.recruitQueue) if (q.targetArmy == a.id) ++training;
+        for (auto& d : w_->armies) if (d.alive && d.owner == me && d.mergeInto == a.id) marching += d.Size();
+        if (a.mergeInto != kNone && w_->armies[a.mergeInto].alive) {
+            ImGui::TextColored(Col(40, 110, 40), "Marching to join %s.", w_->armies[a.mergeInto].name.c_str());
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Stop")) { a.mergeInto = kNone; a.path.clear(); a.moveProgress = 0; }
+        } else {
+            ImGui::PushStyleColor(ImGuiCol_Button, Col(150, 70, 45));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, Col(175, 90, 55));
+            ImGui::PushStyleColor(ImGuiCol_Text, Col(255, 245, 225));
+            if (ImGui::Button("+  Raise regiments for this army  (R)", {S(300), S(28)})) {
+                st.recruitOpen = true;
+                st.recruitTarget = a.id;
+                st.recruitProvince = kNone;   // nearest province
+            }
+            ImGui::PopStyleColor(3);
+            ImGui::SameLine();
+            // small armies and reserves: send them to a bigger army
+            std::vector<ArmyId> targets;
+            for (auto& o : w_->armies)
+                if (o.alive && o.owner == me && o.id != a.id && !o.regiments.empty() && o.mergeInto == kNone) targets.push_back(o.id);
+            ImGui::BeginDisabled(targets.empty() || a.battle != kNone);
+            ImGui::SetNextItemWidth(S(190));
+            if (ImGui::BeginCombo("##sendto", "Send to army...", ImGuiComboFlags_HeightLarge)) {
+                for (ArmyId o : targets) {
+                    const Army& x = w_->armies[o];
+                    char lbl[160];
+                    std::snprintf(lbl, sizeof lbl, "%s (%d regiments, %s)##st%d", x.name.c_str(), x.Size(), w_->provinces[x.location].name.c_str(), o);
+                    if (ImGui::Selectable(lbl)) w_->SendToArmy(a.id, o);
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::EndDisabled();
+            if (ImGui::BeginItemTooltip()) { ImGui::Text("The whole army marches to the chosen army and joins it."); ImGui::EndTooltip(); }
+        }
+        if (training || marching) {
+            ImGui::TextColored(Col(40, 110, 40), "Coming:");
+            if (training) { ImGui::SameLine(); ImGui::Text("%d in training", training); }
+            if (marching) { ImGui::SameLine(); ImGui::Text("%s%d on the march", training ? " - " : "", marching); }
+        }
+    }
     // regiments
     ImGui::Separator();
-    if (ImGui::BeginTable("regs", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH, {0, mine ? -70.f : -4.f})) {
+    if (ImGui::BeginTable("regs", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH, {0, mine ? -S(70) : -S(4)})) {
         ImGui::TableSetupColumn("Regiment", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Men", ImGuiTableColumnFlags_WidthFixed, S(110));
         ImGui::TableSetupColumn("Morale", ImGuiTableColumnFlags_WidthFixed, S(90));

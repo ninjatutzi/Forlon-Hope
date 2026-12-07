@@ -35,6 +35,9 @@ struct UIState {
     // regiment selection inside the army panel
     std::vector<int> regSel;
     int recruitProvince = kNone;
+    // recruitment window
+    bool recruitOpen = false;
+    ArmyId recruitTarget = kNone;   // kNone: new regiments wait as a reserve
     bool menuOpen = false;   // in-game menu (Esc)
     bool settingsOpen = false;
     bool quitRequested = false;
@@ -86,6 +89,9 @@ private:
     void HelpScreen(UIState& st);
     void PeaceDialog(UIState& st);
     void DeclareWarDialog(UIState& st);
+    void RecruitWindow(UIState& st);
+    void RecruitCard(UIState& st, int unitType, ProvinceId where, float width);
+    void ArmyComposition(const Army* a, ArmyId target);
 
     // helpers
     bool BeginScreen(const char* title, UIState& st, float w = 900, float h = 640);
@@ -100,6 +106,11 @@ private:
     World* w_ = nullptr;
     MapRenderer* mr_ = nullptr;
     Fonts fonts_;
+    // cached marching distances for the recruitment window
+    std::vector<std::pair<ProvinceId, float>> recruitProvs_;
+    ArmyId recruitProvsFor_ = -2;
+    ProvinceId recruitProvsLoc_ = -2;
+    int recruitProvsFrame_ = -100000;
 };
 
 }  // namespace fh
