@@ -168,15 +168,44 @@ void World::Log(MsgType t, const std::string& text, ProvinceId focus) {
 }
 
 // ---------------------------------------------------------------------------
-bool World::Load(const std::string& dir, std::string& error) {
+std::vector<ScenarioInfo> World::ListScenarios(const std::string& dir) {
+    std::vector<ScenarioInfo> out;
+    for (const char* id : {"1800", "1805"}) {
+        json j;
+        std::string err;
+        if (!ReadJson(dir + "/data/scenarios/" + id + ".json", j, err)) continue;
+        ScenarioInfo si;
+        si.id = id;
+        si.name = j.value("name", id);
+        si.description = j.value("description", "");
+        si.start = Date{j["start_date"][0], j["start_date"][1], j["start_date"][2]};
+        out.push_back(si);
+    }
+    return out;
+}
+
+bool World::Load(const std::string& dir, const std::string& scenarioId, std::string& error) {
     dataDir = dir;
-    json jProv, jCult, jUnits, jTech, jCountries, jScen;
+    scenarioIdLoaded = scenarioId;
+    json jProv, jCult, jUnits, jTech, jCountries, jScen, jRules, jEvents;
     if (!ReadJson(dir + "/data/provinces.json", jProv, error)) return false;
     if (!ReadJson(dir + "/data/cultures.json", jCult, error)) return false;
     if (!ReadJson(dir + "/data/units.json", jUnits, error)) return false;
     if (!ReadJson(dir + "/data/techs.json", jTech, error)) return false;
     if (!ReadJson(dir + "/data/countries.json", jCountries, error)) return false;
-    if (!ReadJson(dir + "/data/scenario_1805.json", jScen, error)) return false;
+    if (!ReadJson(dir + "/data/scenarios/" + scenarioId + ".json", jScen, error)) return false;
+    if (!ReadJson(dir + "/data/rules.json", jRules, error)) return false;
+    if (!ReadJson(dir + "/data/events.json", jEvents, error)) return false;
+    // scenario overrides of country definitions are merged into the base definitions
+    if (jScen.contains("countries"))
+        for (auto& c : jCountries["countries"]) {
+            std::string tag = c["tag"];
+            if (!jScen["countries"].contains(tag)) continue;
+            for (auto& [k, v] : jScen["countries"][tag].items()) {
+                if (v.is_null()) c.erase(k);
+                else c[k] = v;
+            }
+        }
 
     try {
         // --- scenario basics: terrain & goods
@@ -185,14 +214,14 @@ bool World::Load(const std::string& dir, std::string& error) {
         auto sd = jScen["start_date"];
         date = Date{sd[0], sd[1], sd[2]};
         terrains.resize((int)Terrain::Count);
-        for (auto& t : jScen["terrain"]) {
+        for (auto& t : jRules["terrain"]) {
             TerrainInfo ti;
             ti.id = t["id"]; ti.name = t["name"]; ti.color = ReadColor(t["color"]);
             ti.move = t["move"]; ti.width = t["width"]; ti.defense = t["defense"];
             ti.supply = t["supply"]; ti.attrition = t["attrition"];
             terrains[(int)TerrainFromString(ti.id)] = ti;
         }
-        for (auto& g : jScen["goods"]) {
+        for (auto& g : jRules["goods"]) {
             int id = GoodFromString(g["id"]);
             if (id < 0) continue;
             GoodInfo& gi = goods[id];
@@ -327,6 +356,26 @@ bool World::Load(const std::string& dir, std::string& error) {
             provinces[id].owner = provinces[id].controller = owner;
             if (owner >= 0) provinces[id].cores.push_back(owner);
         }
+        // scenario specific ownership (the province database holds the 1805 borders)
+        if (jScen.contains("owners"))
+            for (auto& [name, tag] : jScen["owners"].items()) {
+                int p = ProvinceByName(name), o = CountryByTag(tag);
+                if (p < 0 || o < 0) continue;
+                provinces[p].owner = provinces[p].controller = o;
+                if (!provinces[p].HasCore(o)) provinces[p].cores.push_back(o);
+            }
+        if (jScen.contains("controllers"))
+            for (auto& [name, tag] : jScen["controllers"].items()) {
+                int p = ProvinceByName(name), o = CountryByTag(tag);
+                if (p >= 0 && o >= 0) provinces[p].controller = o;
+            }
+        // a country exists in this scenario if it owns land; otherwise it is a dormant releasable
+        for (auto& co : countries) {
+            bool owns = false;
+            for (auto& p : provinces) if (!p.sea && p.owner == co.id) { owns = true; break; }
+            co.alive = owns;
+            co.dormant = !owns;
+        }
         for (auto& co : countries)
             for (int cc : co.coreCultures)
                 for (auto& p : provinces)
@@ -343,15 +392,16 @@ bool World::Load(const std::string& dir, std::string& error) {
                 co.puppetSinceSerial = date.Serial() - 365 * 3;
             }
         }
-        for (auto& [name, lvl] : jScen["forts"].items()) {
+        for (auto& [name, lvl] : jRules["forts"].items()) {
             int p = ProvinceByName(name);
             if (p >= 0) provinces[p].fort = lvl;
         }
 
         // events
-        for (auto& e : jScen["events"]) {
+        for (auto& e : jEvents["events"]) {
             ScriptedEvent ev;
             ev.date = Date{e["date"][0], e["date"][1], e["date"][2]};
+            if (ev.date < date) continue;  // happened before this scenario starts
             ev.id = e["id"]; ev.title = e["title"]; ev.text = e["text"];
             ev.json = e.dump();
             events.push_back(ev);
@@ -361,8 +411,18 @@ bool World::Load(const std::string& dir, std::string& error) {
         for (size_t i = 0; i < countries.size(); ++i) {
             auto& c = jCountries["countries"][i];
             Country& co = countries[i];
-            if (c.contains("generals"))
-                for (auto& g : c["generals"]) {
+            json gl = c.contains("generals") ? c["generals"] : json::array();
+            if (c.contains("generals_remove"))
+                for (auto& rm : c["generals_remove"])
+                    for (size_t k = 0; k < gl.size(); ++k)
+                        if (gl[k]["n"] == rm) { gl.erase(k); break; }
+            if (c.contains("generals_add"))
+            {
+                size_t at = 0;
+                for (auto& g : c["generals_add"]) gl.insert(gl.begin() + (at++), g);
+            }
+            {
+                for (auto& g : gl) {
                     General ge;
                     ge.id = (int)generals.size();
                     ge.name = g["n"]; ge.country = co.id;
@@ -374,6 +434,7 @@ bool World::Load(const std::string& dir, std::string& error) {
                     generals.push_back(ge);
                     co.generals.push_back(ge.id);
                 }
+            }
             if (!co.dormant)
                 while ((int)co.generals.size() < co.generalCount) HireGeneral(co.id, true);
         }
@@ -382,7 +443,29 @@ bool World::Load(const std::string& dir, std::string& error) {
         for (size_t i = 0; i < countries.size(); ++i) {
             auto& c = jCountries["countries"][i];
             Country& co = countries[i];
-            if (co.dormant || !c.contains("army") || co.capital == kNone) continue;
+            if (co.dormant || co.capital == kNone) continue;
+            // explicitly placed armies first
+            if (c.contains("armies"))
+                for (auto& ja : c["armies"]) {
+                    int loc = ProvinceByName(ja.value("at", ""));
+                    if (loc < 0) loc = co.capital;
+                    ArmyId id = CreateArmy(co.id, loc, ja.value("name", NextArmyName(co.id)));
+                    for (auto& [k, v] : ja["units"].items()) {
+                        int ut = UnitTypeById(k);
+                        if (ut < 0) continue;
+                        for (int n = 0; n < v.get<int>(); ++n) {
+                            Regiment r;
+                            r.type = ut;
+                            r.strength = (float)unitTypes[ut].men;
+                            r.experience = 0.15f + 0.2f * RandF();
+                            armies[id].regiments.push_back(r);
+                        }
+                    }
+                    std::string gname = ja.value("general", "");
+                    for (int g : co.generals)
+                        if (generals[g].name == gname && generals[g].army == kNone) { AssignGeneral(g, id); break; }
+                }
+            if (!c.contains("army")) continue;
             std::vector<int> regs;
             for (auto& [k, v] : c["army"].items()) {
                 int ut = UnitTypeById(k);

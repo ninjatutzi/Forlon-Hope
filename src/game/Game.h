@@ -6,6 +6,7 @@ namespace fh {
 
 struct GameOptions {
     int width = 1600, height = 900;
+    std::string scenario;          // empty: choose in the menu
     std::string screenshotPath;   // render a few frames, save a screenshot and quit
     std::string autoCountry;      // skip the main menu and play this tag
     std::string openPanel;        // open a UI panel at start (for screenshots)

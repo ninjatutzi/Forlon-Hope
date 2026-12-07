@@ -36,13 +36,14 @@ GEOJSON_URL = "https://raw.githubusercontent.com/johan/world.geo.json/master/cou
 GEOJSON_CACHE = os.path.join(TOOLS, ".cache", "countries.geo.json")
 
 # ---- projection (must match src/world/Projection.h) -------------------------
-MAP_W, MAP_H = 2048, 1800
+MAP_W, MAP_H = 2224, 2112
 LON0, LAT0 = -11.5, 66.0          # top-left corner
 PX_PER_LAT = 56.25                # pixels per degree latitude
 PX_PER_LON = PX_PER_LAT * math.cos(math.radians(50.0))
 
 WASTE_DIST = 140.0                # land further than this from any seed -> wasteland
 WARP_AMPLITUDE = 11.0
+DESERT_WASTE_DIST = 72.0
 
 DEFAULT_RELIGION = {
     "french": "catholic", "flemish": "catholic", "north_italian": "catholic",
@@ -58,6 +59,7 @@ DEFAULT_RELIGION = {
     "georgian": "orthodox", "armenian": "orthodox",
     "turkish": "sunni", "arab": "sunni", "tatar": "sunni", "bosniak": "sunni",
     "albanian": "sunni", "kurdish": "sunni",
+    "circassian": "sunni", "azeri": "shia", "persian": "shia", "egyptian": "sunni",
 }
 
 
@@ -156,9 +158,12 @@ def main():
 
     lm = land
     d, idx = cKDTree(land_pts).query(np.stack([wx[lm], wy[lm]], 1), workers=-1)
-    li = np.where(d < WASTE_DIST, idx, 0xFFFF)
+    # deserts (south of 35N) turn to wasteland much closer to the seeds
+    desert_y = (LAT0 - 35.0) * PX_PER_LAT
+    thr = np.where(yy[lm] > desert_y, DESERT_WASTE_DIST, WASTE_DIST)
+    li = np.where(d < thr, idx, 0xFFFF)
     ids[lm] = li
-    kind[lm] = np.where(d < WASTE_DIST, 0, 2)
+    kind[lm] = np.where(d < thr, 0, 2)
 
     sm = ~land
     _, sidx = cKDTree(sea_pts).query(np.stack([wx[sm], wy[sm]], 1), workers=-1)

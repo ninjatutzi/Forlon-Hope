@@ -1,0 +1,681 @@
+{
+ "events": [
+  {
+   "date": [
+    1800,
+    9,
+    5
+   ],
+   "id": "valletta",
+   "title": "The Fall of Valletta",
+   "text": "After a two-year blockade the starving French garrison of Malta surrenders to the Royal Navy and the Maltese insurgents.",
+   "condition": {
+    "country": "GBR",
+    "at_war_with": [
+     "FRA"
+    ]
+   },
+   "transfer": [
+    {
+     "province": "Malta",
+     "to": "GBR",
+     "from": "FRA"
+    }
+   ],
+   "effects": {
+    "GBR": {
+     "prestige": 5
+    }
+   }
+  },
+  {
+   "date": [
+    1800,
+    12,
+    16
+   ],
+   "id": "armed_neutrality",
+   "title": "The League of Armed Neutrality",
+   "text": "Tsar Paul I unites Russia, Sweden, Denmark and Prussia against the Royal Navy's right to search neutral shipping. Northern ports close to British trade.",
+   "condition": {
+    "country": "RUS",
+    "at_peace_with": [
+     "FRA"
+    ]
+   },
+   "embargo": [
+    [
+     "RUS",
+     "GBR"
+    ],
+    [
+     "SWE",
+     "GBR"
+    ],
+    [
+     "DEN",
+     "GBR"
+    ],
+    [
+     "PRU",
+     "GBR"
+    ]
+   ]
+  },
+  {
+   "date": [
+    1801,
+    1,
+    1
+   ],
+   "id": "act_of_union",
+   "title": "The Act of Union",
+   "text": "The Kingdoms of Great Britain and Ireland are united into the United Kingdom of Great Britain and Ireland.",
+   "annex": [
+    [
+     "IRL",
+     "GBR"
+    ]
+   ],
+   "rename": {
+    "GBR": {
+     "name": "United Kingdom"
+    }
+   }
+  },
+  {
+   "date": [
+    1801,
+    2,
+    9
+   ],
+   "id": "luneville",
+   "title": "The Treaty of Lunéville",
+   "text": "French envoys offer Vienna peace: Austria would recognise the sister republics and the Rhine frontier.",
+   "condition": {
+    "country": "AUS",
+    "at_war_with": [
+     "FRA"
+    ]
+   },
+   "choice": {
+    "country": "AUS",
+    "accept": "Sign the treaty",
+    "decline": "Fight on",
+    "peace": [
+     [
+      "AUS",
+      "FRA"
+     ],
+     [
+      "BAV",
+      "FRA"
+     ],
+     [
+      "WUR",
+      "FRA"
+     ],
+     [
+      "MNZ",
+      "FRA"
+     ],
+     [
+      "KOL",
+      "FRA"
+     ]
+    ]
+   }
+  },
+  {
+   "date": [
+    1801,
+    3,
+    24
+   ],
+   "id": "paul_murdered",
+   "title": "Death of Tsar Paul",
+   "text": "Tsar Paul I has been strangled in the Mikhailovsky Castle. His son Alexander I lifts the embargo against Britain.",
+   "embargo_lift": [
+    [
+     "RUS",
+     "GBR"
+    ],
+    [
+     "SWE",
+     "GBR"
+    ],
+    [
+     "DEN",
+     "GBR"
+    ],
+    [
+     "PRU",
+     "GBR"
+    ]
+   ],
+   "effects": {
+    "RUS": {
+     "stability": -5
+    }
+   }
+  },
+  {
+   "date": [
+    1801,
+    5,
+    20
+   ],
+   "id": "war_of_oranges",
+   "title": "The War of the Oranges",
+   "text": "Urged on by Paris, Spain marches on Portugal to close its ports to British ships.",
+   "declare_war": {
+    "attacker": "SPA",
+    "defender": "POR",
+    "join": [],
+    "name": "War of the Oranges"
+   }
+  },
+  {
+   "date": [
+    1801,
+    9,
+    12
+   ],
+   "id": "georgia_annexed",
+   "title": "Annexation of Georgia",
+   "text": "Tsar Alexander proclaims the annexation of the Kingdom of Kartli-Kakheti to the Russian Empire.",
+   "annex": [
+    [
+     "GEO",
+     "RUS"
+    ]
+   ]
+  },
+  {
+   "date": [
+    1802,
+    3,
+    25
+   ],
+   "id": "amiens",
+   "title": "The Peace of Amiens",
+   "text": "Exhausted by nine years of war, London considers a peace with the French Republic. Minorca would return to Spain.",
+   "condition": {
+    "country": "GBR",
+    "at_war_with": [
+     "FRA"
+    ]
+   },
+   "choice": {
+    "country": "GBR",
+    "accept": "Make peace",
+    "decline": "Continue the war",
+    "peace": [
+     [
+      "GBR",
+      "FRA"
+     ],
+     [
+      "GBR",
+      "SPA"
+     ],
+     [
+      "TUR",
+      "FRA"
+     ],
+     [
+      "POR",
+      "FRA"
+     ],
+     [
+      "NAP",
+      "FRA"
+     ]
+    ],
+    "transfer": [
+     {
+      "province": "Minorca",
+      "to": "SPA",
+      "from": "GBR"
+     }
+    ]
+   }
+  },
+  {
+   "date": [
+    1802,
+    9,
+    11
+   ],
+   "id": "piedmont",
+   "title": "Annexation of Piedmont",
+   "text": "The First Consul decrees that Piedmont shall form six new departments of the French Republic.",
+   "condition": {
+    "country": "FRA",
+    "at_peace_with": [
+     "AUS"
+    ]
+   },
+   "transfer": [
+    {
+     "province": "Turin",
+     "to": "FRA",
+     "from": "SAR"
+    },
+    {
+     "province": "Alessandria",
+     "to": "FRA",
+     "from": "SAR"
+    },
+    {
+     "province": "Cuneo",
+     "to": "FRA",
+     "from": "SAR"
+    }
+   ]
+  },
+  {
+   "date": [
+    1802,
+    10,
+    9
+   ],
+   "id": "parma",
+   "title": "The Duchy of Parma",
+   "text": "Duke Ferdinand of Parma has died. Under the Treaty of Aranjuez the duchy passes to France.",
+   "annex": [
+    [
+     "PAR",
+     "FRA"
+    ]
+   ]
+  },
+  {
+   "date": [
+    1803,
+    2,
+    25
+   ],
+   "id": "reichsdeputation",
+   "title": "The Imperial Recess",
+   "text": "The Reichsdeputationshauptschluss secularises the ecclesiastical states of the Holy Roman Empire and compensates the German princes for their losses on the Rhine.",
+   "annex": [
+    [
+     "WBZ",
+     "BAV"
+    ],
+    [
+     "BMB",
+     "BAV"
+    ],
+    [
+     "SBG",
+     "AUS"
+    ]
+   ],
+   "transfer": [
+    {
+     "province": "Munster",
+     "to": "PRU",
+     "from": "KOL"
+    },
+    {
+     "province": "Paderborn",
+     "to": "PRU",
+     "from": "KOL"
+    },
+    {
+     "province": "Arnsberg",
+     "to": "HDA",
+     "from": "KOL"
+    },
+    {
+     "province": "Erfurt",
+     "to": "PRU",
+     "from": "MNZ"
+    },
+    {
+     "province": "Hildesheim",
+     "to": "PRU",
+     "from": "HAN"
+    },
+    {
+     "province": "Mannheim",
+     "to": "BAD",
+     "from": "BAV"
+    }
+   ],
+   "rename": {
+    "BAD": {
+     "name": "Electorate of Baden"
+    },
+    "WUR": {
+     "name": "Electorate of Württemberg"
+    },
+    "MNZ": {
+     "name": "Principality of Aschaffenburg"
+    },
+    "HES": {
+     "name": "Electorate of Hesse"
+    }
+   }
+  },
+  {
+   "date": [
+    1803,
+    5,
+    18
+   ],
+   "id": "napoleonic_wars",
+   "title": "Britain Declares War",
+   "text": "The Peace of Amiens has collapsed over Malta. Britain declares war on France once more.",
+   "declare_war": {
+    "attacker": "GBR",
+    "defender": "FRA",
+    "join": [],
+    "name": "War of the Third Coalition"
+   }
+  },
+  {
+   "date": [
+    1804,
+    1,
+    3
+   ],
+   "id": "ganja",
+   "title": "The Storming of Ganja",
+   "text": "General Tsitsianov storms the fortress of Ganja. The Shah answers with war.",
+   "condition": {
+    "country": "RUS",
+    "at_peace_with": [
+     "PER"
+    ]
+   },
+   "transfer": [
+    {
+     "province": "Ganja",
+     "to": "RUS",
+     "from": "PER"
+    }
+   ],
+   "declare_war": {
+    "attacker": "PER",
+    "defender": "RUS",
+    "join": [],
+    "name": "Russo-Persian War"
+   }
+  },
+  {
+   "date": [
+    1804,
+    5,
+    18
+   ],
+   "id": "empire",
+   "title": "The French Empire",
+   "text": "The Senate proclaims Napoleon Bonaparte Emperor of the French.",
+   "rename": {
+    "FRA": {
+     "name": "French Empire",
+     "government": "Empire"
+    }
+   },
+   "effects": {
+    "FRA": {
+     "prestige": 10
+    }
+   }
+  },
+  {
+   "date": [
+    1804,
+    8,
+    11
+   ],
+   "id": "austrian_empire",
+   "title": "The Austrian Empire",
+   "text": "Francis II answers Napoleon's coronation by proclaiming the hereditary Empire of Austria.",
+   "rename": {
+    "AUS": {
+     "name": "Austrian Empire"
+    }
+   }
+  },
+  {
+   "date": [
+    1805,
+    3,
+    17
+   ],
+   "id": "kingdom_of_italy",
+   "title": "The Kingdom of Italy",
+   "text": "The Italian Republic becomes a kingdom, with Napoleon as its king and Eugène de Beauharnais as viceroy.",
+   "rename": {
+    "ITA": {
+     "name": "Kingdom of Italy",
+     "government": "Constitutional Monarchy"
+    }
+   }
+  },
+  {
+   "date": [
+    1805,
+    6,
+    4
+   ],
+   "id": "liguria",
+   "title": "Annexation of Liguria",
+   "text": "The Ligurian Republic is annexed to the French Empire.",
+   "annex": [
+    [
+     "LIG",
+     "FRA"
+    ]
+   ]
+  },
+  {
+   "date": [
+    1805,
+    8,
+    9
+   ],
+   "id": "third_coalition",
+   "title": "The Third Coalition",
+   "text": "Austria and Russia have signed the treaty of St. Petersburg with Great Britain. A new coalition marches against Napoleon!",
+   "join_war": {
+    "war": "War of the Third Coalition",
+    "side": "attackers",
+    "countries": [
+     "AUS",
+     "RUS",
+     "SWE"
+    ],
+    "fallback": {
+     "attacker": "AUS",
+     "defender": "FRA",
+     "join": [
+      "RUS",
+      "SWE",
+      "GBR"
+     ],
+     "name": "War of the Third Coalition"
+    }
+   }
+  },
+  {
+   "date": [
+    1805,
+    10,
+    21
+   ],
+   "id": "trafalgar",
+   "title": "Trafalgar",
+   "text": "Admiral Nelson has destroyed the combined Franco-Spanish fleet off Cape Trafalgar, but fell in the moment of victory. Britain's command of the sea is now unchallenged.",
+   "effects": {
+    "GBR": {
+     "prestige": 15
+    },
+    "FRA": {
+     "prestige": -10
+    },
+    "SPA": {
+     "prestige": -10,
+     "stability": -5
+    }
+   }
+  },
+  {
+   "date": [
+    1806,
+    7,
+    12
+   ],
+   "id": "rhine_confederation",
+   "title": "The Confederation of the Rhine",
+   "text": "The Emperor proposes to bind the South German princes to France in a Confederation of the Rhine. Bavaria, Württemberg and Baden would become French satellites.",
+   "condition": {
+    "country": "FRA",
+    "at_peace_with": [
+     "BAV",
+     "WUR",
+     "BAD"
+    ]
+   },
+   "choice": {
+    "country": "FRA",
+    "accept": "Proclaim the Confederation",
+    "decline": "Leave the German princes be",
+    "puppets": [
+     "BAV",
+     "WUR",
+     "BAD",
+     "HDA"
+    ]
+   }
+  },
+  {
+   "date": [
+    1806,
+    10,
+    8
+   ],
+   "id": "fourth_coalition",
+   "title": "The Fourth Coalition",
+   "text": "Outraged by French troops in Germany, Prussia issues an ultimatum to Napoleon. The Prussian army, heir to Frederick the Great, marches to war alongside Saxony.",
+   "declare_war": {
+    "attacker": "PRU",
+    "defender": "FRA",
+    "join": [
+     "SAX",
+     "RUS",
+     "GBR"
+    ],
+    "name": "War of the Fourth Coalition"
+   }
+  },
+  {
+   "date": [
+    1807,
+    11,
+    1
+   ],
+   "id": "continental_system",
+   "title": "The Continental System",
+   "text": "The Berlin and Milan decrees forbid all trade with Britain. Every French ally and satellite is ordered to close its ports to British ships.",
+   "condition": {
+    "country": "FRA",
+    "at_war_with": [
+     "GBR"
+    ]
+   },
+   "choice": {
+    "country": "FRA",
+    "accept": "Enforce the blockade",
+    "decline": "Trade continues",
+    "embargo": {
+     "target": "GBR",
+     "by": "subjects"
+    }
+   }
+  },
+  {
+   "date": [
+    1808,
+    5,
+    2
+   ],
+   "id": "dos_de_mayo",
+   "title": "Dos de Mayo",
+   "text": "The people of Madrid rise against the French troops in their city. The Peninsular War has begun, and Spain turns against her former ally.",
+   "declare_war": {
+    "attacker": "SPA",
+    "defender": "FRA",
+    "join": [
+     "POR",
+     "GBR"
+    ],
+    "name": "Peninsular War"
+   },
+   "effects": {
+    "SPA": {
+     "stability": -5
+    }
+   }
+  },
+  {
+   "date": [
+    1809,
+    4,
+    10
+   ],
+   "id": "fifth_coalition",
+   "title": "The Fifth Coalition",
+   "text": "Austria, rearmed under Archduke Charles, seeks revenge for Austerlitz and invades Bavaria.",
+   "declare_war": {
+    "attacker": "AUS",
+    "defender": "FRA",
+    "join": [
+     "GBR"
+    ],
+    "name": "War of the Fifth Coalition"
+   }
+  },
+  {
+   "date": [
+    1812,
+    6,
+    24
+   ],
+   "id": "russian_campaign",
+   "title": "The Invasion of Russia",
+   "text": "The Tsar has left the Continental System. The Emperor gathers the largest army Europe has ever seen on the Niemen.",
+   "declare_war": {
+    "attacker": "FRA",
+    "defender": "RUS",
+    "join": [],
+    "name": "French Invasion of Russia"
+   }
+  },
+  {
+   "date": [
+    1813,
+    3,
+    17
+   ],
+   "id": "war_of_liberation",
+   "title": "An Mein Volk",
+   "text": "King Frederick William III calls his people to arms. Prussia rises against Napoleon in the War of Liberation!",
+   "declare_war": {
+    "attacker": "PRU",
+    "defender": "FRA",
+    "join": [
+     "RUS",
+     "SWE",
+     "GBR",
+     "AUS"
+    ],
+    "name": "War of the Sixth Coalition"
+   }
+  }
+ ]
+}

@@ -1,0 +1,446 @@
+{
+ "id": "1800",
+ "name": "The Second Coalition",
+ "start_date": [
+  1800,
+  1,
+  1
+ ],
+ "description": "January 1800. General Bonaparte has returned from Egypt and seized power as First Consul. Austrian armies hold northern Italy, a French army is stranded on the Nile, and the Royal Navy blockades Malta. Can the Republic survive the Second Coalition?",
+ "owners": {
+  "Turin": "SAR",
+  "Alessandria": "SAR",
+  "Cuneo": "SAR",
+  "Genoa": "LIG",
+  "Parma": "PAR",
+  "Malta": "FRA",
+  "Minorca": "GBR",
+  "Wurzburg": "WBZ",
+  "Bamberg": "BMB",
+  "Salzburg": "SBG",
+  "Munster": "KOL",
+  "Paderborn": "KOL",
+  "Arnsberg": "KOL",
+  "Erfurt": "MNZ",
+  "Hildesheim": "HAN",
+  "Mannheim": "BAV",
+  "Tiflis": "GEO",
+  "Ganja": "PER",
+  "Dublin": "IRL",
+  "Belfast": "IRL",
+  "Derry": "IRL",
+  "Galway": "IRL",
+  "Sligo": "IRL",
+  "Limerick": "IRL",
+  "Cork": "IRL",
+  "Waterford": "IRL",
+  "Athlone": "IRL"
+ },
+ "controllers": {
+  "Milan": "AUS",
+  "Brescia": "AUS",
+  "Bologna": "AUS",
+  "Mantua": "AUS",
+  "Ravenna": "AUS",
+  "Modena": "AUS",
+  "Alexandria": "FRA",
+  "Damietta": "FRA",
+  "Cairo": "FRA",
+  "Fayum": "FRA",
+  "Suez": "FRA"
+ },
+ "alliances": [
+  [
+   "GBR",
+   "POR"
+  ],
+  [
+   "GBR",
+   "AUS"
+  ],
+  [
+   "GBR",
+   "TUR"
+  ],
+  [
+   "AUS",
+   "NAP"
+  ],
+  [
+   "FRA",
+   "SPA"
+  ],
+  [
+   "RUS",
+   "TUR"
+  ],
+  [
+   "GBR",
+   "SWE"
+  ]
+ ],
+ "rivalries": [
+  [
+   "FRA",
+   "GBR"
+  ],
+  [
+   "FRA",
+   "AUS"
+  ],
+  [
+   "FRA",
+   "RUS"
+  ],
+  [
+   "RUS",
+   "TUR"
+  ],
+  [
+   "AUS",
+   "PRU"
+  ],
+  [
+   "SWE",
+   "RUS"
+  ],
+  [
+   "SWE",
+   "DEN"
+  ],
+  [
+   "SPA",
+   "GBR"
+  ],
+  [
+   "AUS",
+   "TUR"
+  ]
+ ],
+ "trade_agreements": [
+  [
+   "GBR",
+   "POR"
+  ],
+  [
+   "GBR",
+   "SWE"
+  ],
+  [
+   "GBR",
+   "RUS"
+  ],
+  [
+   "FRA",
+   "SPA"
+  ],
+  [
+   "PRU",
+   "SAX"
+  ]
+ ],
+ "guarantees": [
+  [
+   "GBR",
+   "POR"
+  ],
+  [
+   "RUS",
+   "SWE"
+  ]
+ ],
+ "non_aggression": [
+  [
+   "PRU",
+   "FRA"
+  ]
+ ],
+ "wars": [
+  {
+   "name": "War of the Second Coalition",
+   "attackers": [
+    "AUS",
+    "GBR",
+    "TUR",
+    "NAP",
+    "POR",
+    "BAV",
+    "WUR",
+    "SAR",
+    "MNZ",
+    "KOL"
+   ],
+   "defenders": [
+    "FRA"
+   ],
+   "goal": "humiliate",
+   "target": "FRA"
+  },
+  {
+   "name": "Anglo-Spanish War",
+   "attackers": [
+    "GBR"
+   ],
+   "defenders": [
+    "SPA"
+   ],
+   "goal": "humiliate",
+   "target": "SPA"
+  }
+ ],
+ "countries": {
+  "FRA": {
+   "name": "French Republic",
+   "government": "Consulate",
+   "treasury": 250,
+   "prestige": 45,
+   "stability": 55,
+   "army": {
+    "line_infantry": 40,
+    "grenadiers": 4,
+    "light_infantry": 10,
+    "guard_infantry": 1,
+    "hussars": 4,
+    "dragoons": 6,
+    "cuirassiers": 2,
+    "foot_artillery": 8
+   },
+   "armies": [
+    {
+     "name": "Army of the Rhine",
+     "at": "Strasbourg",
+     "general": "Jean Victor Moreau",
+     "units": {
+      "line_infantry": 18,
+      "light_infantry": 6,
+      "hussars": 3,
+      "dragoons": 3,
+      "cuirassiers": 3,
+      "foot_artillery": 5
+     }
+    },
+    {
+     "name": "Army of Italy",
+     "at": "Genoa",
+     "general": "André Masséna",
+     "units": {
+      "line_infantry": 10,
+      "light_infantry": 2,
+      "dragoons": 1,
+      "foot_artillery": 2
+     }
+    },
+    {
+     "name": "Army of the Orient",
+     "at": "Cairo",
+     "general": "Jean-Baptiste Kléber",
+     "units": {
+      "line_infantry": 10,
+      "light_infantry": 2,
+      "dragoons": 2,
+      "foot_artillery": 2
+     }
+    }
+   ],
+   "generals_add": [
+    {
+     "n": "Jean Victor Moreau",
+     "a": 5,
+     "d": 6,
+     "m": 5,
+     "l": 4,
+     "t": [
+      "cautious"
+     ],
+     "fm": true
+    },
+    {
+     "n": "Louis Desaix",
+     "a": 5,
+     "d": 4,
+     "m": 5,
+     "l": 3,
+     "t": [
+      "aggressive",
+      "inspiring"
+     ]
+    },
+    {
+     "n": "Jean-Baptiste Kléber",
+     "a": 5,
+     "d": 4,
+     "m": 4,
+     "l": 3,
+     "t": [
+      "inspiring"
+     ],
+     "fm": true
+    }
+   ],
+   "generals_remove": [
+    "Louis-Gabriel Suchet",
+    "Édouard Mortier",
+    "Auguste Marmont"
+   ]
+  },
+  "GBR": {
+   "name": "Kingdom of Great Britain",
+   "generals_add": [
+    {
+     "n": "Ralph Abercromby",
+     "a": 4,
+     "d": 3,
+     "m": 3,
+     "l": 4,
+     "t": [
+      "inspiring"
+     ],
+     "fm": true
+    }
+   ],
+   "generals_remove": [
+    "Thomas Picton",
+    "Robert Craufurd"
+   ]
+  },
+  "AUS": {
+   "name": "Habsburg Monarchy",
+   "treasury": 300,
+   "army": {
+    "line_infantry": 40,
+    "grenadiers": 6,
+    "light_infantry": 4,
+    "militia": 4,
+    "hussars": 8,
+    "dragoons": 4,
+    "cuirassiers": 4,
+    "foot_artillery": 8
+   },
+   "armies": [
+    {
+     "name": "Army of Italy",
+     "at": "Milan",
+     "general": "Michael von Melas",
+     "units": {
+      "line_infantry": 22,
+      "grenadiers": 2,
+      "hussars": 4,
+      "dragoons": 2,
+      "foot_artillery": 5
+     }
+    },
+    {
+     "name": "Army of Germany",
+     "at": "Innsbruck",
+     "general": "Paul Kray",
+     "units": {
+      "line_infantry": 20,
+      "grenadiers": 2,
+      "light_infantry": 2,
+      "hussars": 4,
+      "cuirassiers": 2,
+      "foot_artillery": 4
+     }
+    }
+   ],
+   "generals_add": [
+    {
+     "n": "Michael von Melas",
+     "a": 2,
+     "d": 3,
+     "m": 2,
+     "l": 3,
+     "t": [
+      "cautious"
+     ]
+    },
+    {
+     "n": "Paul Kray",
+     "a": 3,
+     "d": 4,
+     "m": 3,
+     "l": 3,
+     "t": []
+    }
+   ],
+   "generals_remove": [
+    "Joseph Radetzky",
+    "Karl Philipp zu Schwarzenberg"
+   ]
+  },
+  "RUS": {
+   "generals_add": [
+    {
+     "n": "Alexander Suvorov",
+     "a": 7,
+     "d": 5,
+     "m": 6,
+     "l": 4,
+     "t": [
+      "brilliant",
+      "aggressive"
+     ],
+     "fm": true
+    }
+   ],
+   "generals_remove": [
+    "Peter Wittgenstein",
+    "Michael Barclay de Tolly"
+   ]
+  },
+  "ITA": {
+   "name": "Cisalpine Republic",
+   "government": "Republic",
+   "army": {
+    "line_infantry": 3,
+    "light_infantry": 1
+   }
+  },
+  "ETR": {
+   "name": "Grand Duchy of Tuscany",
+   "government": "Absolute Monarchy",
+   "overlord": null
+  },
+  "HEL": {
+   "name": "Helvetic Republic"
+  },
+  "WUR": {
+   "name": "Duchy of Württemberg"
+  },
+  "BAD": {
+   "name": "Margraviate of Baden"
+  },
+  "HES": {
+   "name": "Landgraviate of Hesse-Kassel"
+  },
+  "HDA": {
+   "name": "Landgraviate of Hesse-Darmstadt"
+  },
+  "MNZ": {
+   "name": "Electorate of Mainz",
+   "government": "Theocracy"
+  },
+  "LUC": {
+   "overlord": null
+  },
+  "SEP": {
+   "overlord": "TUR"
+  },
+  "IME": {
+   "overlord": null
+  },
+  "GEO": {
+   "overlord": "RUS"
+  },
+  "IRL": {
+   "overlord": "GBR"
+  },
+  "SAR": {
+   "army": {
+    "line_infantry": 4,
+    "dragoons": 1,
+    "foot_artillery": 1
+   }
+  }
+ }
+}

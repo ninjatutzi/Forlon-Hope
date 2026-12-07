@@ -28,10 +28,10 @@ static std::string FindDataDir(const char* argv0) {
     return FH_DATA_DIR;
 }
 
-static int RunHeadless(const std::string& dataDir, int days, unsigned seed) {
+static int RunHeadless(const std::string& dataDir, const std::string& scenario, int days, unsigned seed) {
     fh::World w;
     std::string err;
-    if (!w.Load(dataDir, err)) { std::fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
+    if (!w.Load(dataDir, scenario, err)) { std::fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
     w.rng.seed(seed);
     w.observerMode = true;
     std::printf("Loaded %zu provinces, %zu countries, %zu armies. Start %s\n", w.provinces.size(), w.countries.size(),
@@ -76,13 +76,14 @@ static int RunHeadless(const std::string& dataDir, int days, unsigned seed) {
 int main(int argc, char** argv) {
     std::string dataDir = FindDataDir(argv[0]);
     fh::GameOptions opt;
+    int simDays = -1;
+    unsigned seed = 1805u;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--simulate") && i + 1 < argc) {
-            int days = std::atoi(argv[++i]);
-            unsigned seed = (i + 1 < argc) ? (unsigned)std::atoi(argv[i + 1]) : 1805u;
-            return RunHeadless(dataDir, days, seed);
-        }
-        if (!std::strcmp(argv[i], "--data") && i + 1 < argc) dataDir = argv[++i];
+            simDays = std::atoi(argv[++i]);
+            if (i + 1 < argc && argv[i + 1][0] != '-') seed = (unsigned)std::atoi(argv[++i]);
+        } else if (!std::strcmp(argv[i], "--scenario") && i + 1 < argc) opt.scenario = argv[++i];
+        else if (!std::strcmp(argv[i], "--data") && i + 1 < argc) dataDir = argv[++i];
         else if (!std::strcmp(argv[i], "--screenshot") && i + 1 < argc) opt.screenshotPath = argv[++i];
         else if (!std::strcmp(argv[i], "--country") && i + 1 < argc) opt.autoCountry = argv[++i];
         else if (!std::strcmp(argv[i], "--frames") && i + 1 < argc) opt.exitAfterFrames = std::atoi(argv[++i]);
@@ -95,6 +96,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--width") && i + 1 < argc) opt.width = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--height") && i + 1 < argc) opt.height = std::atoi(argv[++i]);
     }
+    if (simDays >= 0) return RunHeadless(dataDir, opt.scenario.empty() ? "1805" : opt.scenario, simDays, seed);
     fh::Game game(dataDir, opt);
     return game.Run();
 }

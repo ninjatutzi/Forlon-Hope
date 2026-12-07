@@ -340,6 +340,11 @@ struct MapData {
     }
 };
 
+struct ScenarioInfo {
+    std::string id, name, description;
+    Date start;
+};
+
 // ---------------------------------------------------------------------------
 class World {
 public:
@@ -377,7 +382,9 @@ public:
     int ownershipVersion = 0;
 
     // --- loading (World_Load.cpp)
-    bool Load(const std::string& dir, std::string& error);
+    bool Load(const std::string& dir, const std::string& scenarioId, std::string& error);
+    static std::vector<ScenarioInfo> ListScenarios(const std::string& dir);
+    std::string scenarioIdLoaded;
 
     // --- lookup helpers
     int CountryByTag(const std::string& tag) const;
@@ -398,6 +405,7 @@ public:
     void YearlyUpdate();
     void RecomputeModifiers(Country& c);
     void ProcessEvents();
+    void ApplyEventEffects(const std::string& json);
 
     // --- economy & population (World_Economy.cpp)
     void UpdateEconomy();

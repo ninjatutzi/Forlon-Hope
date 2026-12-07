@@ -43,7 +43,7 @@ Cologne,6.96,50.94,FRA,plains,north_german,450,grain,catholic
 Trier,6.64,49.75,FRA,hills,north_german,250,wine,catholic
 Mainz,8.27,50.00,FRA,plains,south_german,350,wine
 Turin,7.69,45.07,FRA,hills,north_italian,800,grain
-Genoa,8.93,44.41,FRA,mountains,north_italian,500,grain
+Genoa,8.93,44.41,LIG,mountains,north_italian,500,grain
 # ---------------- KINGDOM OF ITALY ----------------
 Milan,9.19,45.46,ITA,plains,north_italian,900,grain
 Brescia,10.21,45.54,ITA,hills,north_italian,600,iron
@@ -157,8 +157,8 @@ Ellwangen,10.13,48.96,WUR,hills,south_german,250,grain,protestant
 # ---------------- BADEN ----------------
 Karlsruhe,8.40,49.01,BAD,plains,south_german,350,grain
 Mannheim,8.47,49.49,BAD,plains,south_german,300,grain
-Freiburg,7.85,47.99,BAD,forest,south_german,350,timber
-Konstanz,9.18,47.66,BAD,hills,south_german,200,wine
+Freiburg,7.85,47.99,AUS,forest,south_german,350,timber
+Konstanz,9.18,47.66,AUS,hills,south_german,200,wine
 # ---------------- HESSE ----------------
 Kassel,9.48,51.31,HES,hills,north_german,400,timber
 Marburg,8.77,50.81,HES,hills,north_german,250,grain
@@ -171,7 +171,7 @@ Luneburg,10.41,53.25,HAN,plains,north_german,300,wool
 Gottingen,9.93,51.54,HAN,hills,north_german,250,timber
 Osnabruck,8.05,52.28,HAN,plains,north_german,300,grain
 Stade,9.48,53.60,HAN,marsh,north_german,250,grain
-Oldenburg,8.21,53.14,HAN,marsh,north_german,200,horses
+Oldenburg,8.21,53.14,OLD,marsh,north_german,200,horses
 Brunswick,10.52,52.27,BRU,plains,north_german,200,grain
 Hamburg,9.99,53.55,HAM,plains,north_german,250,grain
 Bremen,8.80,53.08,HAM,plains,north_german,150,grain
@@ -259,7 +259,7 @@ Stavropol,41.97,45.04,RUS,steppe,russian,150,horses
 Tsaritsyn,44.51,48.71,RUS,steppe,russian,150,grain
 Vladikavkaz,44.68,43.02,RUS,mountains,russian,80,iron
 Tiflis,44.79,41.72,RUS,mountains,georgian,300,wine
-Kutaisi,42.70,42.27,RUS,mountains,georgian,200,timber
+Kutaisi,42.70,42.27,IME,mountains,georgian,200,timber
 Minsk,27.56,53.90,RUS,forest,ruthenian,600,timber
 Mogilev,30.33,53.90,RUS,forest,ruthenian,600,grain
 Vitebsk,30.20,55.19,RUS,forest,ruthenian,550,timber
@@ -489,3 +489,78 @@ Agrigento,13.58,37.31,NAP,hills,south_italian,250,saltpeter
 Trapani,12.51,38.02,NAP,plains,south_italian,150,wine
 Cagliari,9.11,39.22,SAR,hills,south_italian,250,grain
 Sassari,8.56,40.73,SAR,hills,south_italian,200,wool
+# ---------------- ITALIAN MINORS ----------------
+Parma,10.33,44.80,FRA,plains,north_italian,300,grain
+Modena,10.93,44.65,ITA,plains,north_italian,350,grain
+Lucca,10.50,43.84,LUC,hills,north_italian,120,wine
+Alessandria,8.61,44.91,FRA,plains,north_italian,350,grain
+Cuneo,7.55,44.39,FRA,mountains,north_italian,300,timber
+Ragusa,18.09,42.65,RAG,hills,croatian,60,wine,catholic
+Corfu,19.92,39.62,SEP,hills,greek,150,wine
+Minorca,4.10,39.95,SPA,hills,catalan,30,grain
+# ---------------- GERMAN MINORS ----------------
+Dusseldorf,6.78,51.23,BAV,plains,north_german,300,coal,catholic
+Nassau,8.00,50.40,NAS,hills,north_german,250,iron
+Aschaffenburg,9.15,49.97,MNZ,hills,south_german,150,timber,catholic
+Hildesheim,9.95,52.15,PRU,plains,north_german,200,grain,catholic
+# ---------------- EASTERN RUSSIA & CAUCASUS ----------------
+Astrakhan,48.03,46.35,RUS,steppe,tatar,150,grain
+Saratov,46.03,51.53,RUS,steppe,russian,500,grain
+Penza,45.00,53.20,RUS,plains,russian,500,grain
+Simbirsk,48.40,54.30,RUS,plains,russian,450,grain
+Kazan,49.10,55.80,RUS,forest,tatar,600,grain
+Vyatka,49.66,58.60,RUS,forest,russian,500,timber
+Ustyug,46.30,60.76,RUS,forest,russian,200,timber
+Tarki,47.50,43.00,RUS,mountains,circassian,100,horses
+Anapa,37.32,44.89,TUR,hills,circassian,80,timber
+Sukhum,41.00,43.00,TUR,mountains,circassian,80,timber
+# ---------------- PERSIA ----------------
+Erivan,44.51,40.18,PER,mountains,armenian,150,grain
+Ganja,46.36,40.68,RUS,hills,azeri,150,wine
+Shemakha,48.64,40.63,PER,mountains,azeri,120,wool
+Baku,49.80,40.41,PER,steppe,azeri,60,saltpeter
+Derbent,48.29,42.06,PER,mountains,azeri,80,grain
+Tabriz,46.29,38.08,PER,hills,azeri,400,grain
+Ardabil,48.29,38.25,PER,mountains,azeri,200,horses
+Urmia,45.07,37.55,PER,hills,azeri,200,grain
+Rasht,49.58,37.28,PER,forest,persian,250,timber
+Zanjan,48.48,36.67,PER,hills,persian,200,grain
+Hamadan,48.51,34.80,PER,mountains,persian,300,grain
+Kermanshah,47.07,34.31,PER,mountains,kurdish,250,horses,shia
+# ---------------- LEVANT & MESOPOTAMIA ----------------
+Kirkuk,44.39,35.47,TUR,steppe,kurdish,200,grain
+Baghdad,44.36,33.31,TUR,plains,arab,400,grain
+Hilla,44.43,32.48,TUR,plains,arab,200,grain,shia
+Amarah,47.15,31.84,TUR,marsh,arab,100,grain,shia
+Basra,47.78,30.51,TUR,marsh,arab,150,grain,shia
+Raqqa,39.00,35.95,TUR,steppe,arab,100,horses
+Deir ez-Zor,40.14,35.33,TUR,steppe,arab,80,horses
+Homs,36.72,34.73,TUR,plains,arab,200,grain
+Tarabulus,35.84,34.43,TUR,hills,arab,150,wine
+Beirut,35.50,33.89,TUR,mountains,arab,150,wine,catholic
+Damascus,36.29,33.51,TUR,plains,arab,400,grain
+Acre,35.07,32.93,TUR,hills,arab,150,grain
+Jerusalem,35.21,31.77,TUR,hills,arab,150,grain
+Gaza,34.47,31.50,TUR,plains,arab,100,grain
+Kerak,35.70,31.18,TUR,steppe,arab,60,horses
+# ---------------- EGYPT ----------------
+Alexandria,29.92,31.20,TUR,plains,egyptian,150,grain
+Damietta,31.81,31.42,TUR,marsh,egyptian,250,grain
+Cairo,31.24,30.04,TUR,plains,egyptian,450,grain
+Fayum,30.84,29.31,TUR,plains,egyptian,250,grain
+Suez,32.55,29.97,TUR,steppe,egyptian,30,saltpeter
+# ---------------- BARBARY ----------------
+Tripoli,13.19,32.89,TRI,plains,arab,150,grain
+Misrata,15.09,32.38,TRI,steppe,arab,80,grain
+Benghazi,20.07,32.12,TRI,steppe,arab,80,horses
+Derna,22.64,32.77,TRI,hills,arab,50,grain
+Gabes,10.10,33.88,TUN,steppe,arab,80,grain
+Rabat,-6.84,34.02,MOR,plains,arab,200,grain
+Marrakesh,-7.99,31.63,MOR,plains,arab,300,grain
+Safi,-9.24,32.30,MOR,plains,arab,100,grain
+Tadla,-6.50,32.30,MOR,hills,arab,120,horses
+Agadir,-9.60,30.42,MOR,hills,arab,100,grain
+Tafilalt,-4.30,31.30,MOR,steppe,arab,60,horses
+Medea,2.75,36.27,ALG,mountains,arab,120,grain
+Tlemcen,-1.31,34.88,ALG,hills,arab,120,grain
+Laghouat,2.87,33.80,ALG,steppe,arab,40,horses

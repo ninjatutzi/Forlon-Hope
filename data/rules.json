@@ -1,0 +1,237 @@
+{
+ "terrain": [
+  {
+   "id": "plains",
+   "name": "Plains",
+   "color": [
+    170,
+    170,
+    110
+   ],
+   "move": 1.0,
+   "width": 30,
+   "defense": 0,
+   "supply": 1.0,
+   "attrition": 0.0
+  },
+  {
+   "id": "forest",
+   "name": "Forest",
+   "color": [
+    80,
+    120,
+    70
+   ],
+   "move": 1.25,
+   "width": 22,
+   "defense": 1,
+   "supply": 0.8,
+   "attrition": 0.5
+  },
+  {
+   "id": "hills",
+   "name": "Hills",
+   "color": [
+    160,
+    140,
+    95
+   ],
+   "move": 1.3,
+   "width": 24,
+   "defense": 1,
+   "supply": 0.8,
+   "attrition": 0.5
+  },
+  {
+   "id": "mountains",
+   "name": "Mountains",
+   "color": [
+    140,
+    125,
+    110
+   ],
+   "move": 1.8,
+   "width": 16,
+   "defense": 2,
+   "supply": 0.5,
+   "attrition": 1.5
+  },
+  {
+   "id": "marsh",
+   "name": "Marsh",
+   "color": [
+    110,
+    130,
+    100
+   ],
+   "move": 1.5,
+   "width": 18,
+   "defense": 1,
+   "supply": 0.6,
+   "attrition": 1.0
+  },
+  {
+   "id": "steppe",
+   "name": "Steppe",
+   "color": [
+    190,
+    175,
+    120
+   ],
+   "move": 1.0,
+   "width": 34,
+   "defense": 0,
+   "supply": 0.6,
+   "attrition": 0.5
+  }
+ ],
+ "goods": [
+  {
+   "id": "grain",
+   "name": "Grain",
+   "price": 1.0,
+   "raw": true
+  },
+  {
+   "id": "timber",
+   "name": "Timber",
+   "price": 1.2,
+   "raw": true
+  },
+  {
+   "id": "iron",
+   "name": "Iron",
+   "price": 2.0,
+   "raw": true
+  },
+  {
+   "id": "coal",
+   "name": "Coal",
+   "price": 1.5,
+   "raw": true
+  },
+  {
+   "id": "horses",
+   "name": "Horses",
+   "price": 2.5,
+   "raw": true
+  },
+  {
+   "id": "wool",
+   "name": "Wool",
+   "price": 1.4,
+   "raw": true
+  },
+  {
+   "id": "wine",
+   "name": "Wine",
+   "price": 1.8,
+   "raw": true
+  },
+  {
+   "id": "saltpeter",
+   "name": "Saltpeter",
+   "price": 2.2,
+   "raw": true
+  },
+  {
+   "id": "muskets",
+   "name": "Muskets",
+   "price": 0.8,
+   "raw": false,
+   "inputs": {
+    "iron": 0.4,
+    "timber": 0.3
+   }
+  },
+  {
+   "id": "cannons",
+   "name": "Cannons",
+   "price": 2.5,
+   "raw": false,
+   "inputs": {
+    "iron": 1.0,
+    "coal": 0.5
+   }
+  },
+  {
+   "id": "uniforms",
+   "name": "Uniforms",
+   "price": 0.5,
+   "raw": false,
+   "inputs": {
+    "wool": 0.35
+   }
+  },
+  {
+   "id": "gunpowder",
+   "name": "Gunpowder",
+   "price": 1.2,
+   "raw": false,
+   "inputs": {
+    "saltpeter": 0.5,
+    "coal": 0.2
+   }
+  }
+ ],
+ "forts": {
+  "Paris": 2,
+  "London": 2,
+  "Vienna": 2,
+  "Berlin": 2,
+  "St. Petersburg": 2,
+  "Moscow": 1,
+  "Madrid": 1,
+  "Constantinople": 3,
+  "Mantua": 3,
+  "Magdeburg": 3,
+  "Danzig": 3,
+  "Ulm": 2,
+  "Strasbourg": 2,
+  "Metz": 2,
+  "Lille": 2,
+  "Antwerp": 2,
+  "Cadiz": 3,
+  "Lisbon": 2,
+  "Copenhagen": 2,
+  "Stockholm": 2,
+  "Malta": 3,
+  "Verona": 2,
+  "Olmutz": 2,
+  "Komarno": 2,
+  "Belgrade": 2,
+  "Kiev": 1,
+  "Riga": 2,
+  "Reval": 1,
+  "Konigsberg": 2,
+  "Stettin": 2,
+  "Breslau": 2,
+  "Glatz": 2,
+  "Dresden": 1,
+  "Prague": 2,
+  "Venice": 2,
+  "Genoa": 2,
+  "Turin": 2,
+  "Naples": 1,
+  "Messina": 2,
+  "Zaragoza": 1,
+  "Gerona": 2,
+  "Badajoz": 2,
+  "Toulon": 2,
+  "Marseille": 1,
+  "Brest": 2,
+  "Amsterdam": 1,
+  "Hamburg": 1,
+  "Sveaborg": 3,
+  "Helsinki": 2,
+  "Viborg": 2,
+  "Smolensk": 1,
+  "Bucharest": 1,
+  "Varna": 2,
+  "Ruse": 2,
+  "Vidin": 2,
+  "Edirne": 1,
+  "Erzurum": 2,
+  "Kars": 2
+ }
+}

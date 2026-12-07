@@ -1,0 +1,131 @@
+{
+ "id": "1805",
+ "name": "The Third Coalition",
+ "start_date": [
+  1805,
+  1,
+  1
+ ],
+ "description": "January 1805. Napoleon has crowned himself Emperor of the French. Britain stands alone at sea, while Vienna and St. Petersburg weigh whether to join a new coalition against France.",
+ "alliances": [
+  [
+   "GBR",
+   "SWE"
+  ]
+ ],
+ "rivalries": [
+  [
+   "FRA",
+   "GBR"
+  ],
+  [
+   "FRA",
+   "AUS"
+  ],
+  [
+   "FRA",
+   "RUS"
+  ],
+  [
+   "RUS",
+   "TUR"
+  ],
+  [
+   "AUS",
+   "PRU"
+  ],
+  [
+   "SWE",
+   "RUS"
+  ],
+  [
+   "SWE",
+   "DEN"
+  ],
+  [
+   "SPA",
+   "GBR"
+  ],
+  [
+   "AUS",
+   "TUR"
+  ]
+ ],
+ "trade_agreements": [
+  [
+   "GBR",
+   "POR"
+  ],
+  [
+   "GBR",
+   "SWE"
+  ],
+  [
+   "GBR",
+   "RUS"
+  ],
+  [
+   "FRA",
+   "SPA"
+  ],
+  [
+   "PRU",
+   "SAX"
+  ]
+ ],
+ "guarantees": [
+  [
+   "GBR",
+   "POR"
+  ],
+  [
+   "RUS",
+   "SWE"
+  ],
+  [
+   "FRA",
+   "BAV"
+  ]
+ ],
+ "non_aggression": [
+  [
+   "PRU",
+   "FRA"
+  ],
+  [
+   "AUS",
+   "BAV"
+  ]
+ ],
+ "wars": [
+  {
+   "name": "War of the Third Coalition",
+   "attackers": [
+    "GBR"
+   ],
+   "defenders": [
+    "FRA",
+    "SPA"
+   ],
+   "goal": "humiliate",
+   "target": "FRA"
+  },
+  {
+   "name": "Russo-Persian War",
+   "attackers": [
+    "PER"
+   ],
+   "defenders": [
+    "RUS"
+   ],
+   "goal": "conquest",
+   "target": "RUS"
+  }
+ ],
+ "countries": {
+  "ITA": {
+   "name": "Italian Republic",
+   "government": "Republic"
+  }
+ }
+}
