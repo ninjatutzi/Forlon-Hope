@@ -91,6 +91,7 @@ private:
     void Portrait(const General& g, float size);
     void EvalTooltip(const World::Evaluation& e);
     void GeneralCard(const General& g, UIState& st, bool compact);
+    void BattleJoinButtons(UIState& st, const std::vector<ArmyId>& armies);
     CountryId Me() const;
 
     World* w_ = nullptr;

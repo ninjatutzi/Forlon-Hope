@@ -69,7 +69,7 @@ static int RunHeadless(const std::string& dataDir, const std::string& scenario, 
     }
     int battles = 0;
     for (auto& b : w.battles) if (!b.active) ++battles;
-    std::printf("Finished %s, %d battles fought\n", w.date.ToString().c_str(), battles);
+    std::printf("Finished %s, %d battles fought, %d reinforcements joined battles in progress\n", w.date.ToString().c_str(), battles, w.reinforcementsJoined);
     return 0;
 }
 

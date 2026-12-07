@@ -414,6 +414,7 @@ public:
     bool observerMode = false;   // no player country (AI vs AI)
     std::function<void(ProvinceId)> onOwnershipChanged;  // renderer hook
     int ownershipVersion = 0;
+    int reinforcementsJoined = 0;   // statistics: armies that joined battles in progress
 
     // --- loading (World_Load.cpp)
     bool Load(const std::string& dir, const std::string& scenarioId, std::string& error);
@@ -511,6 +512,15 @@ public:
 
     // --- battles (World_Battle.cpp)
     void StartOrJoinBattle(ArmyId arriving, ProvinceId where);
+    // which side of battle b country c fights on (-1: neither). With needsWar given, allies of a side that are not
+    // yet in the war are offered that side too (*needsWar = true: joining means joining the war).
+    int BattleSideFor(CountryId c, const Battle& b, bool* needsWar = nullptr) const;
+    // can army a reinforce battle battleId? Returns the side (-1 if not) and the days needed to get there.
+    int CanJoinBattle(ArmyId a, int battleId, float* etaDays = nullptr, bool* needsWar = nullptr, std::string* why = nullptr) const;
+    // joins at once if the army stands in the province, otherwise marches there (and joins the war if needed)
+    bool JoinBattle(ArmyId a, int battleId, std::string* why = nullptr);
+    float EstimateTravelDays(const Army& a, ProvinceId target) const;
+    void NotifyAlliedBattle(const Battle& b);
     void UpdateBattles();
     void BattleTick(Battle& b);
     void EndBattle(Battle& b, int winnerSide);

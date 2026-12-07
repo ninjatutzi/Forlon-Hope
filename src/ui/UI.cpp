@@ -1,5 +1,6 @@
 // Main interface: theme, top bar, outliner, province & army panels, popups and tooltips.
 #include "ui/UI.h"
+#include "ui/Icons.h"
 
 #include <algorithm>
 #include <cmath>
@@ -208,15 +209,22 @@ void UI::Draw(UIState& st) {
     Popups(st);
 }
 
-static void StatItem(const char* label, const char* value, const char* tip, ImVec4 col = ImVec4(0, 0, 0, 0)) {
+static void StatItem(Icon icon, const char* label, const char* value, const char* tip, ImVec4 col = ImVec4(0, 0, 0, 0)) {
     ImGui::BeginGroup();
-    ImGui::TextDisabled("%s", label);
-    ImGui::SameLine(0, 4);
+    float y = ImGui::GetCursorPosY();
+    ImGui::SetCursorPosY(y - 2);
+    IconItem(icon, 22);
+    ImGui::SameLine(0, 5);
+    ImGui::SetCursorPosY(y);
     if (col.w > 0) ImGui::TextColored(col, "%s", value);
     else ImGui::TextUnformatted(value);
     ImGui::EndGroup();
-    if (tip && ImGui::BeginItemTooltip()) { ImGui::PushTextWrapPos(380); ImGui::TextUnformatted(tip); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); }
-    ImGui::SameLine(0, 18);
+    if (ImGui::BeginItemTooltip()) {
+        ImGui::TextColored(ImVec4(0.45f, 0.13f, 0.09f, 1), "%s", label);
+        if (tip) { ImGui::PushTextWrapPos(380); ImGui::TextUnformatted(tip); ImGui::PopTextWrapPos(); }
+        ImGui::EndTooltip();
+    }
+    ImGui::SameLine(0, 20);
 }
 
 void UI::TopBar(UIState& st) {
@@ -242,26 +250,45 @@ void UI::TopBar(UIState& st) {
         ImGui::SetCursorPosY(11);
         double bal = c.budget.Income() - c.budget.Expenses();
         std::snprintf(buf, sizeof buf, "%.0f (%+.0f)", c.treasury, bal);
-        StatItem("Treasury", buf, "Gold in the treasury and last month's balance. Open the Economy screen for the budget.", c.treasury < 0 ? Col(170, 30, 20) : ImVec4(0, 0, 0, 0));
+        StatItem(Icon::Coin, "Treasury", buf, "Gold in the treasury and last month's balance. Open the Economy screen for the budget.", c.treasury < 0 ? Col(170, 30, 20) : ImVec4(0, 0, 0, 0));
         std::snprintf(buf, sizeof buf, "%.0fk / %.0fk", c.manpower / 1000, c.maxManpower / 1000);
         std::string mpTip = std::string("Available manpower / current ceiling.\nConscription law: ") + kLaws[c.conscriptionLaw].name +
                             "\nRecruitable population: " + std::to_string((int)(c.recruitablePop / 1000)) + "k\nUnder arms: " +
                             std::to_string((int)(c.menInService / 1000)) + "k\nPermanently lost: " + std::to_string((int)(c.manpowerLost / 1000)) +
                             "k\nThe pool refills by 12% of the gap each month.";
-        StatItem("Manpower", buf, mpTip.c_str());
+        StatItem(Icon::Soldier, "Manpower", buf, mpTip.c_str());
         std::snprintf(buf, sizeof buf, "%.0f", c.prestige);
-        StatItem("Prestige", buf, "Prestige from victories and status. Raises opinion and stability.");
+        StatItem(Icon::Prestige, "Prestige", buf, "Prestige from victories and status. Raises opinion and stability.");
         std::snprintf(buf, sizeof buf, "%.0f%%", c.stability);
-        StatItem("Stability", buf, "Low stability reduces taxes. Raised by low taxes and prestige, lowered by war exhaustion and harsh conscription.",
+        StatItem(Icon::Stability, "Stability", buf, "Low stability reduces taxes. Raised by low taxes and prestige, lowered by war exhaustion and harsh conscription.",
                  c.stability < 30 ? Col(170, 30, 20) : ImVec4(0, 0, 0, 0));
         std::snprintf(buf, sizeof buf, "%.0f%%", c.literacy * 100);
-        StatItem("Literacy", buf, "Literacy speeds up research and raises taxes and manufactory output.");
+        StatItem(Icon::Literacy, "Literacy", buf, "Literacy speeds up research and raises taxes and manufactory output.");
         std::snprintf(buf, sizeof buf, "%.0f", c.researchPerMonth);
-        StatItem("Research", buf, "Research points per month (population x literacy x education spending).");
+        StatItem(Icon::Research, "Research", buf, "Research points per month (population x literacy x education spending).");
         std::snprintf(buf, sizeof buf, "%.0f", c.warExhaustion);
-        StatItem("War exhaustion", buf, "Grows with casualties and lost battles. Lowers stability and makes the AI eager for peace.");
+        StatItem(Icon::WarExhaustion, "War exhaustion", buf, "Grows with casualties and lost battles. Lowers stability and makes the AI eager for peace.");
         std::snprintf(buf, sizeof buf, "%.0f", c.infamy);
-        StatItem("Infamy", buf, "Aggressive expansion. Other nations distrust you.");
+        StatItem(Icon::Infamy, "Infamy", buf, "Aggressive expansion. Other nations distrust you.");
+        std::snprintf(buf, sizeof buf, "%d", c.factories);
+        StatItem(Icon::Factory, "Manufactories", buf, "Manufactories producing muskets, cannons, uniforms, gunpowder and remounts. Open the Production screen.");
+        if (ImGui::IsItemClicked()) st.screen = Screen::Production;
+        // battles our side is fighting (our own or our allies') - click to watch
+        int ours = 0, firstBattle = -1;
+        for (auto& b : w_->battles) {
+            if (!b.active) continue;
+            int side = w_->BattleSideFor(me, b);
+            if (side < 0) continue;
+            ++ours;
+            bool mine = false;
+            for (ArmyId a : b.side[side].armies) mine |= w_->armies[a].owner == me;
+            if (firstBattle < 0 || mine) firstBattle = b.id;
+        }
+        if (ours > 0) {
+            std::snprintf(buf, sizeof buf, "%d", ours);
+            StatItem(Icon::Swords, "Battles", buf, "Battles fought by us or our allies. Click to watch one; armies nearby can march to join it.", Col(170, 30, 20));
+            if (ImGui::IsItemClicked() && firstBattle >= 0) { st.wantBattleView = true; st.battleToOpen = firstBattle; }
+        }
     } else {
         ImGui::SetCursorPosY(10);
         ImGui::PushFont(fonts_.heading, 0);
@@ -271,7 +298,10 @@ void UI::TopBar(UIState& st) {
     }
     // date & speed on the right
     float right = io.DisplaySize.x - 470;
-    ImGui::SetCursorPos({right, 9});
+    ImGui::SetCursorPos({right - 30, 9});
+    IconItem(Icon::Calendar, 22);
+    ImGui::SameLine(0, 8);
+    ImGui::SetCursorPosY(9);
     ImGui::PushFont(fonts_.heading, 0);
     std::snprintf(buf, sizeof buf, "%s", w_->date.ToString().c_str());
     ImGui::TextUnformatted(buf);
@@ -543,6 +573,11 @@ void UI::ArmyPanel(UIState& st) {
             const Army& x = w_->armies[id];
             if (ImGui::Selectable((x.name + " (" + std::to_string(w_->ArmyMen(x)) + ")##s" + std::to_string(id)).c_str())) { st.selectedArmies = {id}; break; }
         }
+        if (mine) {
+            std::vector<ArmyId> own;
+            for (ArmyId id : st.selectedArmies) if (w_->armies[id].owner == me) own.push_back(id);
+            BattleJoinButtons(st, own);
+        }
         ImGui::End();
         return;
     }
@@ -687,10 +722,77 @@ void UI::ArmyPanel(UIState& st) {
             if (ImGui::Button("Watch the battle")) { st.wantBattleView = true; st.battleToOpen = a.battle; }
         }
         ImGui::TextDisabled("Right-click a province to march there. Shift+click to select several armies.");
+        BattleJoinButtons(st, {a.id});
     } else if (a.battle != kNone) {
         if (ImGui::Button("Watch the battle")) { st.wantBattleView = true; st.battleToOpen = a.battle; }
     }
     ImGui::End();
+}
+
+// battles in progress that the given armies could reinforce
+void UI::BattleJoinButtons(UIState& st, const std::vector<ArmyId>& ids) {
+    bool header = false;
+    for (auto& b : w_->battles) {
+        if (!b.active) continue;
+        std::vector<ArmyId> able;
+        float slowest = 0;
+        bool needsWar = false;
+        int side = -1;
+        for (ArmyId id : ids) {
+            float eta = 0;
+            bool nw = false;
+            int s = w_->CanJoinBattle(id, b.id, &eta, &nw);
+            if (s < 0 || eta > 20) continue;
+            able.push_back(id);
+            slowest = std::max(slowest, eta);
+            needsWar |= nw;
+            side = s;
+        }
+        if (able.empty()) continue;
+        if (!header) {
+            ImGui::Spacing();
+            ImGui::PushFont(fonts_.heading, 0);
+            ImGui::TextColored(Col(110, 38, 28), "Battles nearby");
+            ImGui::PopFont();
+            ImGui::Separator();
+            header = true;
+        }
+        ImGui::PushID(b.id);
+        const Country& friendC = w_->countries[b.side[side].leader];
+        const Country& foeC = w_->countries[b.side[1 - side].leader];
+        float ours = w_->SideStrength(b, side), theirs = w_->SideStrength(b, 1 - side);
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        DrawIcon(ImGui::GetWindowDrawList(), p, 20, Icon::Swords);
+        ImGui::Dummy({22, 20});
+        ImGui::SameLine();
+        ImGui::Text("%s: %s %.0fk vs %s %.0fk, day %d", w_->provinces[b.province].name.c_str(), friendC.name.c_str(), ours / 1000, foeC.name.c_str(),
+                    theirs / 1000, b.day + 1);
+        char lbl[96];
+        if (slowest < 0.5f) std::snprintf(lbl, sizeof lbl, needsWar ? "Join the war and attack now" : "Join the battle now");
+        else std::snprintf(lbl, sizeof lbl, needsWar ? "Join the war and march (%.0f days)" : "March to join (%.0f days)", std::ceil(slowest));
+        if (needsWar) ImGui::PushStyleColor(ImGuiCol_Button, Col(170, 70, 50));
+        if (ImGui::Button(lbl)) {
+            if (needsWar) ImGui::OpenPopup("joinwar");
+            else for (ArmyId id : able) w_->JoinBattle(id, b.id);
+        }
+        if (needsWar) ImGui::PopStyleColor();
+        if (ImGui::BeginItemTooltip()) {
+            ImGui::Text("Reinforce %s at %s with %d %s.", friendC.name.c_str(), w_->provinces[b.province].name.c_str(), (int)able.size(), able.size() == 1 ? "army" : "armies");
+            ImGui::Text("Reinforcements enter the battle when they arrive; their fresh morale can turn the day.");
+            if (needsWar) ImGui::TextColored(Col(150, 40, 30), "We are not at war with %s: we will join the war on the side of our ally.", foeC.name.c_str());
+            ImGui::EndTooltip();
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Watch")) { st.wantBattleView = true; st.battleToOpen = b.id; }
+        if (ImGui::BeginPopup("joinwar")) {
+            ImGui::Text("Join the war against %s to help %s?", foeC.name.c_str(), friendC.name.c_str());
+            if (ImGui::Button("Declare war and march")) { for (ArmyId id : able) w_->JoinBattle(id, b.id); ImGui::CloseCurrentPopup(); }
+            ImGui::SameLine();
+            if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+    }
 }
 
 void UI::GeneralCard(const General& g, UIState& st, bool compact) {

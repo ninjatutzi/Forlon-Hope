@@ -392,6 +392,21 @@ void BattleScene::DrawUI(World& w) {
                     (cat == UnitCategory::Infantry ? inf : cat == UnitCategory::Cavalry ? cav : art)++;
                 }
             ImGui::Text("Losses %d   |   %d inf  %d cav  %d art   |   dice %.0f", (int)S.losses, inf, cav, art, S.dice);
+            // nations fighting on this side, and reinforcements on the march
+            std::string nations;
+            for (ArmyId a : S.armies) {
+                const std::string& n = w.countries[w.armies[a].owner].name;
+                if (nations.find(n) == std::string::npos) nations += (nations.empty() ? "" : ", ") + n;
+            }
+            if (nations != c.name) ImGui::TextDisabled("Fighting: %s", nations.c_str());
+            for (auto& a : w.armies) {
+                if (!a.alive || a.battle != kNone || a.path.empty() || a.path.back() != b.province || a.regiments.empty()) continue;
+                if (w.BattleSideFor(a.owner, b) != s) continue;
+                float eta = w.EstimateTravelDays(a, b.province);
+                if (eta < 0 || eta > 30) continue;
+                ImGui::TextColored({0.2f, 0.4f, 0.15f, 1}, "Reinforcements: %s (%s, %d men) in %.0f days", a.name.c_str(), w.countries[a.owner].name.c_str(),
+                                   w.ArmyMen(a), std::ceil(std::max(0.f, eta)));
+            }
         }
         ImGui::EndTable();
     }
@@ -401,6 +416,28 @@ void BattleScene::DrawUI(World& w) {
         float rw = ImGui::CalcTextSize(res.c_str()).x;
         ImGui::SetCursorPosX((ImGui::GetWindowWidth() - rw) * 0.5f);
         ImGui::TextColored({0.6f, 0.4f, 0.05f, 1}, "%s", res.c_str());
+    }
+    // our armies that could still join this battle
+    if (b.active && !w.observerMode && w.player >= 0) {
+        bool first = true;
+        for (auto& a : w.armies) {
+            if (!a.alive || a.owner != w.player || a.battle != kNone || a.regiments.empty()) continue;
+            if (!a.path.empty() && a.path.back() == b.province) continue;   // already on the way
+            float eta = 0;
+            bool nw = false;
+            int side = w.CanJoinBattle(a.id, b.id, &eta, &nw);
+            if (side < 0 || eta > 20) continue;
+            if (first) { ImGui::Separator(); ImGui::TextUnformatted("Send reinforcements:"); first = false; }
+            ImGui::SameLine();
+            char lbl[128];
+            std::snprintf(lbl, sizeof lbl, "%s%s (%dk, %.0f d)##j%d", nw ? "Join the war: " : "", a.name.c_str(), w.ArmyMen(a) / 1000, std::ceil(eta), a.id);
+            if (ImGui::SmallButton(lbl)) w.JoinBattle(a.id, b.id);
+            if (ImGui::BeginItemTooltip()) {
+                ImGui::Text("March to %s and join the %s side.", p.name.c_str(), w.countries[b.side[side].leader].name.c_str());
+                if (nw) ImGui::TextColored({0.6f, 0.15f, 0.1f, 1}, "This declares war on %s.", w.countries[b.side[1 - side].leader].name.c_str());
+                ImGui::EndTooltip();
+            }
+        }
     }
     float bw = 200;
     ImGui::SetCursorPosX((ImGui::GetWindowWidth() - bw) * 0.5f);

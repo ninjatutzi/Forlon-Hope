@@ -43,6 +43,7 @@ void World::StartOrJoinBattle(ArmyId arriving, ProvinceId where) {
         arr.battle = b.id;
         arr.path.clear();
         b.side[side].general = SideGeneral(*this, b.side[side]);
+        ++reinforcementsJoined;
         if (PlayerInvolved(arr.owner))
             Log(MsgType::Battle, arr.name + " joins the battle of " + provinces[where].name + ".", where);
         return;
@@ -77,6 +78,7 @@ void World::StartOrJoinBattle(ArmyId arriving, ProvinceId where) {
     War* w = WarBetween(b.side[0].leader, b.side[1].leader);
     b.warId = w ? w->id : kNone;
     battles.push_back(b);
+    NotifyAlliedBattle(battles.back());
     if (PlayerInvolved(b.side[0].leader, b.side[1].leader) ||
         (!observerMode && w && w->SideOf(player) >= 0))
         Log(MsgType::Battle, "Battle of " + provinces[where].name + ": " + countries[b.side[0].leader].adj + " forces attack the " +
@@ -405,6 +407,135 @@ void World::EndBattle(Battle& b, int winner) {
     if (playerSide || (b.warId != kNone && !observerMode && wars[b.warId].SideOf(player) >= 0))
         Log(MsgType::Battle, buf, b.province);
     b.log.push_back(buf);
+}
+
+// ---------------------------------------------------------------------------
+// reinforcing battles in progress
+
+int World::BattleSideFor(CountryId c, const Battle& b, bool* needsWar) const {
+    if (needsWar) *needsWar = false;
+    if (c < 0 || !b.active) return -1;
+    for (int s = 0; s < 2; ++s) {
+        bool hostileToOther = false, hostileToThis = false;
+        for (ArmyId a : b.side[1 - s].armies) hostileToOther |= armies[a].owner == c ? false : Hostile(c, armies[a].owner);
+        for (ArmyId a : b.side[s].armies) hostileToThis |= Hostile(c, armies[a].owner);
+        if (hostileToOther && !hostileToThis) return s;
+    }
+    if (!needsWar || b.warId < 0 || b.warId >= (int)wars.size() || !wars[b.warId].active) return -1;
+    const War& w = wars[b.warId];
+    if (w.SideOf(c) >= 0) return -1;   // already in this war but not hostile? (e.g. separate peace) - stay out
+    for (int s = 0; s < 2; ++s) {
+        CountryId lead = b.side[s].leader, other = b.side[1 - s].leader;
+        if (lead < 0 || other < 0) continue;
+        bool friendOfSide = Allied(c, lead) || IsSubjectOf(c, lead) || Rel(c, lead).guarantee;
+        bool friendOfOther = Allied(c, other) || IsSubjectOf(c, other) || Rel(c, other).nap || HasTruce(c, other);
+        if (friendOfSide && !friendOfOther && countries[c].overlord < 0) {
+            *needsWar = true;
+            return s;
+        }
+    }
+    return -1;
+}
+
+float World::EstimateTravelDays(const Army& a, ProvinceId target) const {
+    if (a.location == target) return 0;
+    auto path = FindPath(a.owner, a.location, target);
+    if (path.empty()) return -1;
+    float speed = std::max(1.f, ArmySpeed(a));
+    float days = 0;
+    ProvinceId prev = a.location;
+    for (ProvinceId p : path) {
+        days += EdgeKm(prev, p) / (speed / terrains[(int)provinces[p].terrain].move);
+        prev = p;
+    }
+    return std::max(0.f, days - a.moveProgress / (speed / terrains[(int)provinces[path.front()].terrain].move));
+}
+
+int World::CanJoinBattle(ArmyId id, int battleId, float* etaDays, bool* needsWar, std::string* why) const {
+    auto fail = [&](const char* m) { if (why) *why = m; return -1; };
+    if (needsWar) *needsWar = false;
+    if (id < 0 || id >= (int)armies.size() || battleId < 0 || battleId >= (int)battles.size()) return fail("Invalid");
+    const Army& a = armies[id];
+    const Battle& b = battles[battleId];
+    if (!a.alive || a.regiments.empty()) return fail("The army no longer exists");
+    if (!b.active) return fail("The battle is over");
+    if (a.battle == battleId) return fail("Already fighting in this battle");
+    if (a.battle != kNone) return fail("Fighting in another battle");
+    if (a.retreatDays > 0) return fail("The army is retreating");
+    bool nw = false;
+    int side = BattleSideFor(a.owner, b, &nw);
+    if (side < 0) return fail("We have no quarrel with either side");
+    float eta = 0;
+    if (a.location != b.province) {
+        eta = EstimateTravelDays(a, b.province);
+        if (eta < 0) {
+            // a neutral ally may not be allowed to march through enemy land yet: allow neighbouring provinces
+            bool adjacent = false;
+            for (ProvinceId n : provinces[a.location].neighbors) adjacent |= n == b.province;
+            if (!(nw && adjacent)) return fail("No route to the battlefield");
+            eta = EdgeKm(a.location, b.province) / std::max(1.f, ArmySpeed(a) / terrains[(int)provinces[b.province].terrain].move);
+        }
+        if (eta > 30) return fail("Too far away (more than 30 days)");
+    }
+    if (etaDays) *etaDays = eta;
+    if (needsWar) *needsWar = nw;
+    if (why) why->clear();
+    return side;
+}
+
+bool World::JoinBattle(ArmyId id, int battleId, std::string* why) {
+    bool nw = false;
+    float eta = 0;
+    int side = CanJoinBattle(id, battleId, &eta, &nw, why);
+    if (side < 0) return false;
+    Army& a = armies[id];
+    Battle& b = battles[battleId];
+    if (nw) {
+        War& w = wars[b.warId];
+        // the side index of the battle and of the war may differ
+        CountryId lead = b.side[side].leader;
+        int warSide = w.SideOf(lead);
+        if (warSide < 0) { if (why) *why = "The war is over"; return false; }
+        JoinWar(w, a.owner, warSide);
+        countries[a.owner].prestige += 2;
+        Rel(lead, a.owner).opinion += 15;   // grateful for the help
+    }
+    if (a.location == b.province) {
+        StartOrJoinBattle(id, b.province);
+        if (a.battle != battleId) { if (why) *why = "Could not join"; return false; }
+        return true;
+    }
+    if (!MoveArmy(id, b.province)) {
+        // adjacent neutral case: step straight onto the battlefield
+        a.path.assign(1, b.province);
+        a.moveProgress = 0;
+    }
+    a.aiTarget = b.province;
+    if (PlayerInvolved(a.owner))
+        Log(MsgType::Battle, a.name + " marches to join the battle of " + provinces[b.province].name + " (about " +
+                                 std::to_string((int)std::ceil(eta)) + " days).", b.province);
+    return true;
+}
+
+void World::NotifyAlliedBattle(const Battle& b) {
+    if (observerMode || player < 0) return;
+    for (int s = 0; s < 2; ++s)
+        for (ArmyId a : b.side[s].armies)
+            if (armies[a].owner == player) return;   // we fight there ourselves: the battle message covers it
+    bool nw = false;
+    int side = BattleSideFor(player, b, &nw);
+    if (side < 0) return;
+    int reachable = 0;
+    float best = 1e9f;
+    for (auto& a : armies) {
+        if (!a.alive || a.owner != player || a.battle != kNone || a.regiments.empty()) continue;
+        float eta = 0;
+        if (CanJoinBattle(a.id, b.id, &eta) >= 0 && eta <= 12) { ++reachable; best = std::min(best, eta); }
+    }
+    if (reachable == 0) return;
+    Log(MsgType::Battle, "Our " + std::string(nw ? "friends" : "allies") + " of " + countries[b.side[side].leader].name + " are fighting at " +
+                             provinces[b.province].name + ". " + std::to_string(reachable) + (reachable == 1 ? " of our armies" : " of our armies") +
+                             " could join within " + std::to_string((int)std::ceil(best)) + " days.", b.province);
 }
 
 void World::UpdateBattles() {

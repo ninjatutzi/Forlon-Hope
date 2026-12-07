@@ -258,6 +258,21 @@ void World::AIMilitary(Country& c) {
         // choose a target
         ProvinceId best = kNone;
         double bestScore = -1e18;
+        int battleChoice = -1;
+        // 0) reinforce battles fought by us or our allies nearby, above all ones our side is losing
+        for (auto& b : battles) {
+            if (!b.active || Dist(*this, a.location, b.province) > 260) continue;
+            float eta = 0;
+            int side = CanJoinBattle(id, b.id, &eta);
+            if (side < 0 || eta > 9) continue;
+            float ours = SideStrength(b, side), theirs = SideStrength(b, 1 - side);
+            bool losing = ours < theirs * 1.1f || SideMorale(b, side) < SideMorale(b, 1 - side);
+            bool own = false;
+            for (ArmyId o : b.side[side].armies) own |= armies[o].owner == c.id;
+            double score = 520.0 + (losing ? 260.0 : 0.0) + (own ? 120.0 : 0.0) - eta * 45.0;
+            if (theirs > (ours + myStr) * 2.5f) score -= 600;   // hopeless: do not throw the army away
+            if (score > bestScore) { bestScore = score; best = b.province; battleChoice = b.id; }
+        }
         // 1) enemy armies we can beat (priority if they are in our land)
         for (auto& e : enemies) {
             double localEnemy = enemyStrAt(e.loc, 40);
@@ -279,6 +294,9 @@ void World::AIMilitary(Country& c) {
             // spread out: avoid targets other armies already go to
             for (ArmyId o : mine) if (o != id && armies[o].aiTarget == p.id) score -= 150;
             if (score > bestScore) { bestScore = score; best = p.id; }
+        }
+        if (battleChoice >= 0 && best == battles[battleChoice].province) {
+            if (JoinBattle(id, battleChoice)) continue;
         }
         if (best == kNone) {
             // defend the capital
