@@ -171,7 +171,7 @@ void World::BattleTick(Battle& b) {
             const Country& C = countries[S.leader];
             const General* gS = S.general >= 0 ? &generals[S.general] : nullptr;
             const General* gE = E.general >= 0 ? &generals[E.general] : nullptr;
-            float roll = S.dice + (gS ? gS->AttackValue() : 0) - (gE ? gE->DefenseValue() : 0);
+            float roll = S.dice + (gS ? gS->BattleAttack() : General::kNoCommander) - (gE ? gE->BattleDefense() : General::kNoCommander);
             if (s == 0) roll -= terrains[(int)terr].defense;   // attacker fights into the terrain
             roll = std::max(1.f, roll);
             float commandPenalty = 1.f;

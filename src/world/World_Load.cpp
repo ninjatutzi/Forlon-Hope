@@ -112,11 +112,11 @@ const char* TraitName(uint32_t t) {
 }
 const char* TraitDesc(uint32_t t) {
     switch (t) {
-        case TraitBrilliant: return "+1 attack, +1 defense, +8% morale";
-        case TraitInspiring: return "+12% morale";
+        case TraitBrilliant: return "+1 attack skill, +1 defence skill, +5% morale";
+        case TraitInspiring: return "+8% morale";
         case TraitOrganizer: return "+10% organisation, faster recovery";
-        case TraitAggressive: return "+1 attack";
-        case TraitCautious: return "+1 defense";
+        case TraitAggressive: return "+1 attack skill";
+        case TraitCautious: return "+1 defence skill";
         case TraitCavalryExpert: return "+20% cavalry shock";
         case TraitArtillerist: return "+20% artillery fire";
         case TraitSkirmishMaster: return "+25% skirmish";

@@ -137,7 +137,7 @@ double World::ArmyStrength(const Army& a) const {
     }
     if (a.general >= 0) {
         const General& g = generals[a.general];
-        s *= 1.0 + 0.05 * (g.AttackValue() + g.DefenseValue()) + g.MoraleBonus();
+        s *= 1.0 + 0.05 * (g.BattleAttack() + g.BattleDefense() - 2 * General::kNoCommander) + g.MoraleBonus();
         if (a.Size() > g.CommandLimit() + (int)countries[a.owner].mods.commandLimit) s *= 0.85;
     } else if (a.Size() > 8) {
         s *= 0.85;

@@ -372,9 +372,9 @@ void BattleScene::DrawUI(World& w) {
             ImGui::Text("%s  (%s)", c.name.c_str(), s == 0 ? "attacker" : "defender");
             if (S.general >= 0) {
                 const General& g = w.generals[S.general];
-                ImGui::Text("%s %s   Atk %.0f  Def %.0f", g.fieldMarshal ? "Field Marshal" : "General", g.name.c_str(), g.AttackValue(), g.DefenseValue());
+                ImGui::Text("%s %s   Atk %.1f  Def %.1f", g.fieldMarshal ? "Field Marshal" : "General", g.name.c_str(), g.BattleAttack(), g.BattleDefense());
             } else {
-                ImGui::TextDisabled("No commander");
+                ImGui::TextDisabled("No commander   Atk %.1f  Def %.1f", General::kNoCommander, General::kNoCommander);
             }
             char buf[64];
             std::snprintf(buf, sizeof buf, "%d / %d men", (int)str, (int)S.startStrength);

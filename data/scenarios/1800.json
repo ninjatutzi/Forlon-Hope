@@ -275,12 +275,57 @@
       "inspiring"
      ],
      "fm": true
+    },
+    {
+     "n": "Louis-Nicolas Davout",
+     "a": 5,
+     "d": 6,
+     "m": 5,
+     "l": 5,
+     "t": [
+      "organizer"
+     ]
+    },
+    {
+     "n": "Jean Lannes",
+     "a": 6,
+     "d": 4,
+     "m": 4,
+     "l": 3,
+     "t": [
+      "aggressive"
+     ]
+    },
+    {
+     "n": "Jean-de-Dieu Soult",
+     "a": 5,
+     "d": 4,
+     "m": 4,
+     "l": 4,
+     "t": [
+      "organizer"
+     ]
+    },
+    {
+     "n": "André Masséna",
+     "a": 5,
+     "d": 5,
+     "m": 4,
+     "l": 3,
+     "t": [
+      "cautious"
+     ],
+     "fm": true
     }
    ],
    "generals_remove": [
     "Louis-Gabriel Suchet",
     "Édouard Mortier",
-    "Auguste Marmont"
+    "Auguste Marmont",
+    "Louis-Nicolas Davout",
+    "Jean Lannes",
+    "Jean-de-Dieu Soult",
+    "André Masséna"
    ]
   },
   "GBR": {
@@ -296,11 +341,24 @@
       "inspiring"
      ],
      "fm": true
+    },
+    {
+     "n": "Arthur Wellesley",
+     "a": 5,
+     "d": 7,
+     "m": 4,
+     "l": 6,
+     "t": [
+      "cautious",
+      "organizer"
+     ]
     }
    ],
    "generals_remove": [
     "Thomas Picton",
-    "Robert Craufurd"
+    "Robert Craufurd",
+    "Arthur Wellesley",
+    "Rowland Hill"
    ]
   },
   "AUS": {
@@ -365,7 +423,8 @@
    ],
    "generals_remove": [
     "Joseph Radetzky",
-    "Karl Philipp zu Schwarzenberg"
+    "Karl Philipp zu Schwarzenberg",
+    "Archduke Ferdinand"
    ]
   },
   "RUS": {
@@ -394,7 +453,23 @@
    "army": {
     "line_infantry": 3,
     "light_infantry": 1
-   }
+   },
+   "generals_remove": [
+    "Eugène de Beauharnais"
+   ],
+   "generals_add": [
+    {
+     "n": "Giuseppe Lechi",
+     "a": 3,
+     "d": 3,
+     "m": 3,
+     "l": 2,
+     "t": [
+      "aggressive"
+     ],
+     "fm": true
+    }
+   ]
   },
   "ETR": {
    "name": "Grand Duchy of Tuscany",
@@ -441,6 +516,84 @@
     "dragoons": 1,
     "foot_artillery": 1
    }
+  },
+  "PRU": {
+   "generals_remove": [
+    "Gerhard von Scharnhorst",
+    "August von Gneisenau",
+    "Friedrich von Bülow",
+    "Gebhard von Blücher"
+   ],
+   "generals_add": [
+    {
+     "n": "Gebhard von Blücher",
+     "a": 5,
+     "d": 3,
+     "m": 4,
+     "l": 2,
+     "t": [
+      "aggressive",
+      "inspiring",
+      "cavalry_expert"
+     ]
+    },
+    {
+     "n": "Wichard von Möllendorf",
+     "a": 2,
+     "d": 4,
+     "m": 2,
+     "l": 3,
+     "t": [
+      "cautious"
+     ],
+     "fm": true
+    }
+   ]
+  },
+  "SPA": {
+   "generals_remove": [
+    "José de Palafox",
+    "Francisco Ballesteros"
+   ]
+  },
+  "TUR": {
+   "generals_remove": [
+    "Muhammad Ali"
+   ],
+   "generals_add": [
+    {
+     "n": "Cezzar Ahmed Pasha",
+     "a": 2,
+     "d": 5,
+     "m": 2,
+     "l": 3,
+     "t": [
+      "cautious"
+     ]
+    }
+   ]
+  },
+  "BAV": {
+   "generals_remove": [
+    "Crown Prince Ludwig"
+   ]
+  },
+  "SAX": {
+   "generals_remove": [
+    "Johann von Thielmann",
+    "Hans von Zezschwitz"
+   ],
+   "generals_add": [
+    {
+     "n": "Hans von Zezschwitz",
+     "a": 2,
+     "d": 3,
+     "m": 2,
+     "l": 2,
+     "t": [],
+     "fm": true
+    }
+   ]
   }
  }
 }

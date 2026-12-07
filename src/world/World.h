@@ -134,10 +134,16 @@ struct General {
     float SpeedBonus() const { return 0.04f * maneuver + (fieldMarshal ? 0.05f : 0.f); }
     float OrgBonus() const { return 0.03f * logistics + ((traits & TraitOrganizer) ? 0.10f : 0.f) + (fieldMarshal ? 0.10f : 0.f); }
     float SupplyBonus() const { return 0.05f * logistics; }  // reduces consumption
-    float MoraleBonus() const { return ((traits & TraitInspiring) ? 0.12f : 0.f) + ((traits & TraitBrilliant) ? 0.08f : 0.f) + (fieldMarshal ? 0.05f : 0.f); }
+    float MoraleBonus() const { return ((traits & TraitInspiring) ? 0.08f : 0.f) + ((traits & TraitBrilliant) ? 0.05f : 0.f) + (fieldMarshal ? 0.04f : 0.f); }
     int CommandLimit() const { return fieldMarshal ? 40 : 20; }
     float AttackValue() const { return attack + ((traits & TraitAggressive) ? 1.f : 0.f) + ((traits & TraitBrilliant) ? 1.f : 0.f) + (fieldMarshal ? 1.f : 0.f); }
     float DefenseValue() const { return defense + ((traits & TraitCautious) ? 1.f : 0.f) + ((traits & TraitBrilliant) ? 1.f : 0.f) + (fieldMarshal ? 1.f : 0.f); }
+    // what the skills are worth on the battlefield: every commander has a solid professional base and
+    // talent only adds half a point per level, so a great general tips a battle but cannot decide it alone
+    float BattleAttack() const { return kCommandBase + 0.5f * AttackValue(); }
+    float BattleDefense() const { return kCommandBase + 0.5f * DefenseValue(); }
+    static constexpr float kCommandBase = 3.0f;
+    static constexpr float kNoCommander = 3.0f;   // colonels leading on their own
 };
 
 struct Army {

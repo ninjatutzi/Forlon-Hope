@@ -617,7 +617,7 @@ void UI::ArmyPanel(UIState& st) {
                 const General& ge = w_->generals[g];
                 if (!ge.alive || ge.army == a.id) continue;
                 char lbl[128];
-                std::snprintf(lbl, sizeof lbl, "%s%s  A%.0f D%.0f M%d L%d%s", ge.fieldMarshal ? "FM " : "", ge.name.c_str(), ge.AttackValue(), ge.DefenseValue(),
+                std::snprintf(lbl, sizeof lbl, "%s%s  A%.1f D%.1f M%d L%d%s", ge.fieldMarshal ? "FM " : "", ge.name.c_str(), ge.BattleAttack(), ge.BattleDefense(),
                               ge.maneuver, ge.logistics, ge.army >= 0 ? "  (commanding)" : "");
                 if (ImGui::Selectable(lbl)) { if (ge.army >= 0) w_->UnassignGeneral(g); w_->AssignGeneral(g, a.id); }
             }
@@ -800,7 +800,13 @@ void UI::GeneralCard(const General& g, UIState& st, bool compact) {
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::Text("%s%s", g.fieldMarshal ? "Field Marshal " : "General ", g.name.c_str());
-    ImGui::Text("Attack %.0f  Defence %.0f  Manoeuvre %d  Logistics %d", g.AttackValue(), g.DefenseValue(), g.maneuver, g.logistics);
+    ImGui::Text("Attack %.1f  Defence %.1f  Manoeuvre %d  Logistics %d", g.BattleAttack(), g.BattleDefense(), g.maneuver, g.logistics);
+    if (ImGui::BeginItemTooltip()) {
+        ImGui::Text("Battle attack and defence: base %.0f + half the skill (attack skill %.0f, defence skill %.0f).", General::kCommandBase, g.AttackValue(), g.DefenseValue());
+        ImGui::Text("An army without a general fights at %.1f / %.1f.", General::kNoCommander, General::kNoCommander);
+        ImGui::TextDisabled("Every officer corps had professional staff: a great commander helps, but cannot win a battle alone.");
+        ImGui::EndTooltip();
+    }
     std::string tr;
     for (int b = 0; b < 9; ++b)
         if (g.traits & (1u << b)) tr += (tr.empty() ? "" : ", ") + std::string(TraitName(1u << b));
