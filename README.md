@@ -53,7 +53,10 @@ cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake -DCMAKE_BUI
 | `--days N` | Fast-forward N days before showing the map |
 | `--screenshot file.png` | Render a few frames, save a screenshot and quit |
 
-## Start dates
+## Title screen and start dates
+
+The game opens on a title screen with the map of Europe drifting behind the menu (New Game, Settings, How to Play, Quit). **New Game** leads to the choice of start date and nation.
+
 
 * **1 January 1800 – The Second Coalition.** Bonaparte is First Consul. Austria holds northern Italy, a French army is stranded in Egypt, and the Royal Navy blockades Malta. Lunéville, the Act of Union, Amiens, the Imperial Recess and the coronation all follow as events.
 * **1 January 1805 – The Third Coalition.** The Empire stands at the Channel, while Austria and Russia prepare for war.
@@ -70,6 +73,9 @@ cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake -DCMAKE_BUI
 | Q / E | Previous / next map mode |
 | F1–F11 | Military, Generals, Diplomacy, Wars, Economy, Production, Research, Population, Ledger, Messages, Help |
 | Esc | Close windows · in-game menu |
+| Ctrl + Plus / Minus / 0 | Interface size larger / smaller / reset |
+
+**Settings** (title screen or in-game menu → Settings): interface size from 75% to 250% (fonts, windows, buttons and map markers scale together), size of the province names on the map, borderless fullscreen, FPS display and edge scrolling. Settings are saved in `settings.json` in the game folder.
 
 ## Main systems
 

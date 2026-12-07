@@ -1,6 +1,7 @@
 // Map rendering: a procedural terrain texture, a province-id texture and a small lookup texture
 // are combined in a fragment shader that draws map-mode colours, borders, occupation stripes and highlights.
 #include "render/MapRenderer.h"
+#include "ui/Settings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -946,7 +947,7 @@ void MapRenderer::DrawOverlays(World& w, const Camera2D& cam, const std::vector<
 
     // province names
     if (cam.zoom >= 2.4f) {
-        float fs = std::min(22.f, 9.f + cam.zoom * 1.6f);
+        float fs = std::min(22.f, 9.f + cam.zoom * 1.6f) * gSettings.mapTextScale;
         for (auto& p : w.provinces) {
             if (p.sea || p.owner < 0) continue;
             Vector2 s = GetWorldToScreen2D({p.cityX, p.cityY}, cam);
@@ -963,7 +964,7 @@ void MapRenderer::DrawOverlays(World& w, const Camera2D& cam, const std::vector<
             const Province& p = w.provinces[c.capital];
             Vector2 s = GetWorldToScreen2D({p.cityX, p.cityY}, cam);
             if (!onScreen(s, 50)) continue;
-            float fs = 13.f;
+            float fs = 13.f * gSettings.mapTextScale;
             Vector2 ts = MeasureTextEx(textFont_, p.name.c_str(), fs, 0);
             DrawTextEx(textFont_, p.name.c_str(), {s.x - ts.x / 2 + 1, s.y + 5}, fs, 0, Color{0, 0, 0, 140});
             DrawTextEx(textFont_, p.name.c_str(), {s.x - ts.x / 2, s.y + 4}, fs, 0, Color{250, 242, 220, 220});
@@ -1012,7 +1013,7 @@ void MapRenderer::DrawOverlays(World& w, const Camera2D& cam, const std::vector<
         const Country& c = w.countries[a.owner];
         bool sel = std::find(selectedArmies.begin(), selectedArmies.end(), a.id) != selectedArmies.end();
         bool hostile = !w.observerMode && w.player >= 0 && w.AtWar(w.player, a.owner);
-        float scale = std::clamp(0.75f + cam.zoom * 0.08f, 0.8f, 1.15f);
+        float scale = std::clamp(0.75f + cam.zoom * 0.08f, 0.8f, 1.15f) * gSettings.uiScale;
         float bh = 20 * scale;
         int men = w.ArmyMen(a);
         char buf[32];

@@ -7,17 +7,20 @@
 #include <memory>
 
 #include "imgui.h"
+#include "ui/Settings.h"
 #include "raylib.h"
 #include "raymath.h"
 #include "render/BattleScene.h"
 #include "render/MapRenderer.h"
 #include "rlImGui.h"
+#include "ui/Icons.h"
+#include "ui/Settings.h"
 #include "ui/UI.h"
 #include "world/World.h"
 
 namespace fh {
 
-enum class Phase { Menu, Playing };
+enum class Phase { Title, Menu, Playing };
 
 class GameImpl {
 public:
@@ -33,6 +36,10 @@ private:
     void Keyboard();
     void Simulate(float dt);
     void DrawMenu();
+    void DrawTitleBackground();
+    void DrawTitleUI();
+    void UpdateTitleCamera(float dt);
+    void GlobalKeys();
     void DrawWorld(bool overlays);
     void HandleBattleView();
     void ApplyOpenPanel();
@@ -47,7 +54,9 @@ private:
     UIState st_;
     Fonts fonts_;
     Camera2D cam_{};
-    Phase phase_ = Phase::Menu;
+    Phase phase_ = Phase::Title;
+    bool settingsOpen_ = false;
+    float titleT_ = 0;
     std::vector<ScenarioInfo> scenarios_;
     int scenarioSel_ = 0;
     std::string loadedScenario_;
@@ -121,6 +130,14 @@ void GameImpl::UpdateCamera(bool mouseFree, bool keysFree) {
             Vector2 d = GetMouseDelta();
             cam_.target = Vector2Subtract(cam_.target, Vector2Scale(d, 1.f / cam_.zoom));
         }
+    }
+    if (gSettings.edgeScroll && IsWindowFocused() && phase_ == Phase::Playing) {
+        Vector2 m = GetMousePosition();
+        float sp = 700.f / cam_.zoom * dt, e = 4;
+        if (m.x <= e) cam_.target.x -= sp;
+        if (m.x >= GetScreenWidth() - 1 - e) cam_.target.x += sp;
+        if (m.y <= e) cam_.target.y -= sp;
+        if (m.y >= GetScreenHeight() - 1 - e) cam_.target.y += sp;
     }
     if (keysFree) {
         float sp = 700.f / cam_.zoom * dt * (IsKeyDown(KEY_LEFT_SHIFT) ? 2.5f : 1.f);
@@ -196,8 +213,9 @@ void GameImpl::Keyboard() {
     if (IsKeyPressed(KEY_SPACE)) st_.paused = !st_.paused;
     for (int i = 0; i < 5; ++i)
         if (IsKeyPressed((KeyboardKey)(KEY_ONE + i))) { st_.speed = i + 1; }
-    if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) st_.speed = std::min(5, st_.speed + 1);
-    if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) st_.speed = std::max(1, st_.speed - 1);
+    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    if (!ctrl && (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD))) st_.speed = std::min(5, st_.speed + 1);
+    if (!ctrl && (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT))) st_.speed = std::max(1, st_.speed - 1);
     for (int i = 0; i < 11; ++i)
         if (IsKeyPressed((KeyboardKey)(KEY_F1 + i))) st_.screen = st_.screen == kFScreens[i] ? Screen::None : kFScreens[i];
     int mm = (int)st_.mapMode, n = (int)MapMode::Count;
@@ -292,7 +310,7 @@ void GameImpl::HandleBattleView() {
 void GameImpl::DrawMenu() {
     ImGuiIO& io = ImGui::GetIO();
     // title
-    ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, 24}, ImGuiCond_Always, {0.5f, 0});
+    ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, S(24)}, ImGuiCond_Always, {0.5f, 0});
     ImGui::SetNextWindowBgAlpha(0.88f);
     ImGui::Begin("##title", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
     ImGui::PushFont(fonts_.title, 44);
@@ -301,8 +319,8 @@ void GameImpl::DrawMenu() {
     ImGui::TextDisabled("A grand strategy game of the Napoleonic age");
     ImGui::End();
 
-    ImGui::SetNextWindowPos({24, 140}, ImGuiCond_Always);
-    ImGui::SetNextWindowSize({420, io.DisplaySize.y - 170}, ImGuiCond_Always);
+    ImGui::SetNextWindowPos({S(24), S(140)}, ImGuiCond_Always);
+    ImGui::SetNextWindowSize({S(420), io.DisplaySize.y - S(170)}, ImGuiCond_Always);
     ImGui::Begin("Start a new game", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     ImGui::PushFont(fonts_.heading, 0);
     ImGui::TextUnformatted("Start date");
@@ -326,7 +344,7 @@ void GameImpl::DrawMenu() {
     ImGui::PopFont();
     ImGui::TextDisabled("Click a country on the map or pick one below.");
     if (w_) {
-        ImGui::BeginChild("nations", {0, -150}, ImGuiChildFlags_Borders);
+        ImGui::BeginChild("nations", {0, -S(150)}, ImGuiChildFlags_Borders);
         for (int rank = 0; rank <= 2; ++rank) {
             ImGui::TextDisabled("%s", rank == 0 ? "Great Powers" : rank == 1 ? "Major Powers" : "Minor Powers");
             std::vector<CountryId> ids;
@@ -336,9 +354,9 @@ void GameImpl::DrawMenu() {
                 const Country& c = w_->countries[id];
                 ImVec2 p = ImGui::GetCursorScreenPos();
                 ImDrawList* dl = ImGui::GetWindowDrawList();
-                dl->AddRectFilled({p.x, p.y + 3}, {p.x + 22, p.y + 17}, IM_COL32(c.color.r, c.color.g, c.color.b, 255));
-                dl->AddRect({p.x, p.y + 3}, {p.x + 22, p.y + 17}, IM_COL32(60, 40, 20, 255));
-                ImGui::Dummy({26, 18});
+                dl->AddRectFilled({p.x, p.y + S(3)}, {p.x + S(22), p.y + S(17)}, IM_COL32(c.color.r, c.color.g, c.color.b, 255));
+                dl->AddRect({p.x, p.y + S(3)}, {p.x + S(22), p.y + S(17)}, IM_COL32(60, 40, 20, 255));
+                ImGui::Dummy({S(26), S(18)});
                 ImGui::SameLine();
                 if (ImGui::Selectable((c.name + "##n" + std::to_string(id)).c_str(), menuCountry_ == id)) {
                     menuCountry_ = id;
@@ -358,13 +376,151 @@ void GameImpl::DrawMenu() {
             ImGui::NewLine();
         }
         ImGui::BeginDisabled(menuCountry_ < 0);
-        if (ImGui::Button("Play", {180, 36})) StartGame(menuCountry_, false);
+        if (ImGui::Button("Play", {S(180), S(36)})) StartGame(menuCountry_, false);
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Observe (AI only)", {180, 36})) StartGame(kNone, true);
+        if (ImGui::Button("Observe (AI only)", {S(180), S(36)})) StartGame(kNone, true);
     }
-    if (ImGui::Button("Quit", {180, 0})) quit_ = true;
+    if (ImGui::Button("Back", {S(180), 0})) phase_ = Phase::Title;
     ImGui::End();
+}
+
+// ---------------------------------------------------------------------------
+// title screen: the map of Europe drifting slowly behind the menu
+void GameImpl::UpdateTitleCamera(float dt) {
+    titleT_ += dt;
+    static const char* route[] = {"Paris", "Strasbourg", "Ulm", "Vienna", "Brno", "Dresden", "Berlin", "Warsaw", "Vilnius", "Smolensk",
+                                  "Moscow", "Kiev", "Budapest", "Milan", "Turin", "Lyon"};
+    const int n = (int)(sizeof route / sizeof route[0]);
+    std::vector<Vector2> pts;
+    for (int i = 0; i < n; ++i) {
+        int id = w_->ProvinceByName(route[i]);
+        if (id >= 0) pts.push_back({w_->provinces[id].cityX, w_->provinces[id].cityY});
+    }
+    if (pts.size() < 2) { cam_.target = {w_->map.width * 0.45f, w_->map.height * 0.45f}; cam_.zoom = 1.6f; return; }
+    float seg = 9.0f;   // seconds per leg
+    float t = titleT_ / seg;
+    int i = (int)t % (int)pts.size();
+    float f = t - std::floor(t);
+    f = f * f * (3 - 2 * f);
+    Vector2 a = pts[i], b = pts[(i + 1) % pts.size()];
+    cam_.offset = {GetScreenWidth() * 0.62f, GetScreenHeight() * 0.5f};
+    cam_.target = Vector2Lerp(a, b, f);
+    cam_.zoom = 2.3f + 0.35f * std::sin(titleT_ * 0.11f);
+    cam_.rotation = 0;
+}
+
+void GameImpl::DrawTitleBackground() {
+    int W = GetScreenWidth(), H = GetScreenHeight();
+    // darken towards the left where the menu stands, and a vignette
+    DrawRectangleGradientH(0, 0, (int)(W * 0.62f), H, Color{14, 10, 8, 235}, Color{14, 10, 8, 40});
+    DrawRectangleGradientV(0, 0, W, H / 4, Color{0, 0, 0, 150}, Color{0, 0, 0, 0});
+    DrawRectangleGradientV(0, H - H / 4, W, H / 4, Color{0, 0, 0, 0}, Color{0, 0, 0, 170});
+    // a thin gold frame
+    float m = S(14);
+    DrawRectangleLinesEx({m, m, W - 2 * m, H - 2 * m}, std::max(1.f, S(1.5f)), Color{196, 160, 90, 150});
+    DrawRectangleLinesEx({m + S(5), m + S(5), W - 2 * m - S(10), H - 2 * m - S(10)}, 1, Color{196, 160, 90, 80});
+}
+
+void GameImpl::DrawTitleUI() {
+    ImGuiIO& io = ImGui::GetIO();
+    const ImU32 gold = IM_COL32(232, 200, 120, 255), goldDim = IM_COL32(196, 160, 90, 200);
+    ImGui::SetNextWindowPos({0, 0});
+    ImGui::SetNextWindowSize(io.DisplaySize);
+    ImGui::Begin("##titlescreen", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove |
+                                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    float x = S(90), y = io.DisplaySize.y * 0.17f;
+    // title with a shadow
+    ImGui::PushFont(fonts_.title, 84);
+    float fs = ImGui::GetFontSize();
+    dl->AddText(fonts_.title, fs, {x + S(3), y + S(4)}, IM_COL32(0, 0, 0, 200), "FORLON HOPE");
+    dl->AddText(fonts_.title, fs, {x, y}, gold, "FORLON HOPE");
+    ImVec2 tsz = ImGui::CalcTextSize("FORLON HOPE");
+    ImGui::PopFont();
+    y += tsz.y + S(4);
+    // ornament: line - diamond - line
+    float cx = x + tsz.x * 0.5f;
+    dl->AddLine({x, y + S(8)}, {cx - S(14), y + S(8)}, goldDim, S(1.5f));
+    dl->AddLine({cx + S(14), y + S(8)}, {x + tsz.x, y + S(8)}, goldDim, S(1.5f));
+    dl->AddQuadFilled({cx, y}, {cx + S(9), y + S(8)}, {cx, y + S(16)}, {cx - S(9), y + S(8)}, gold);
+    y += S(28);
+    ImGui::PushFont(fonts_.heading, 22);
+    const char* sub = "Grand strategy in the age of Napoleon  -  1800 to 1815";
+    dl->AddText(fonts_.heading, ImGui::GetFontSize(), {x, y}, IM_COL32(236, 226, 200, 235), sub);
+    y += ImGui::GetFontSize() + S(56);
+    ImGui::PopFont();
+
+    // the menu
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.07f, 0.05f, 0.72f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.45f, 0.17f, 0.10f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.60f, 0.24f, 0.14f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.93f, 0.85f, 0.65f, 1));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.77f, 0.63f, 0.35f, 0.8f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, S(1.2f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, {0.08f, 0.5f});
+    ImGui::PushFont(fonts_.heading, 24);
+    struct Item { const char* label; const char* tip; int action; };
+    static const Item items[] = {{"New Game", "Choose a start date and a nation", 0},
+                                 {"Settings", "Interface size, map names, fullscreen", 1},
+                                 {"How to Play", "Controls and the main game systems", 2},
+                                 {"Quit", nullptr, 3}};
+    for (const Item& it : items) {
+        ImGui::SetCursorScreenPos({x, y});
+        if (ImGui::Button(it.label, {S(330), S(50)})) {
+            switch (it.action) {
+                case 0: phase_ = Phase::Menu; ResetCamera(); break;
+                case 1: settingsOpen_ = true; break;
+                case 2: st_.screen = Screen::Help; break;
+                case 3: quit_ = true; break;
+            }
+        }
+        if (it.tip && ImGui::IsItemHovered()) {
+            ImGui::PushFont(fonts_.small, 0);
+            ImVec2 p = ImGui::GetItemRectMax();
+            dl->AddText(fonts_.small, ImGui::GetFontSize(), {p.x + S(16), p.y - S(34)}, IM_COL32(220, 205, 170, 220), it.tip);
+            ImGui::PopFont();
+        }
+        y += S(62);
+    }
+    ImGui::PopFont();
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor(5);
+
+    // a quotation at the bottom, changing slowly
+    static const char* quotes[][2] = {
+        {"\"The moral is to the physical as three to one.\"", "Napoleon"},
+        {"\"Nothing except a battle lost can be half so melancholy as a battle won.\"", "Duke of Wellington"},
+        {"\"An army marches on its stomach.\"", "attributed to Napoleon"},
+        {"\"War is the continuation of politics by other means.\"", "Carl von Clausewitz"},
+    };
+    int qi = (int)(titleT_ / 12.f) % 4;
+    float qa = std::min(1.f, std::min(std::fmod(titleT_, 12.f), 12.f - std::fmod(titleT_, 12.f)) / 1.2f);
+    ImGui::PushFont(fonts_.body, 21);
+    float qy = io.DisplaySize.y - S(110);
+    dl->AddText(fonts_.body, ImGui::GetFontSize(), {x, qy}, IM_COL32(236, 226, 200, (int)(210 * qa)), quotes[qi][0]);
+    ImGui::PopFont();
+    ImGui::PushFont(fonts_.small, 0);
+    dl->AddText(fonts_.small, ImGui::GetFontSize(), {x + S(24), qy + S(30)}, IM_COL32(196, 170, 110, (int)(210 * qa)), (std::string("- ") + quotes[qi][1]).c_str());
+    const char* foot = "Ctrl + Plus / Minus: interface size";
+    ImVec2 fsz = ImGui::CalcTextSize(foot);
+    dl->AddText(fonts_.small, ImGui::GetFontSize(), {io.DisplaySize.x - fsz.x - S(36), io.DisplaySize.y - S(46)}, IM_COL32(220, 205, 170, 160), foot);
+    ImGui::PopFont();
+    ImGui::End();
+}
+
+void GameImpl::GlobalKeys() {
+    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    if (!ctrl) return;
+    float old = gSettings.uiScale;
+    if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) gSettings.uiScale = std::min(kMaxUIScale, gSettings.uiScale + 0.1f);
+    if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) gSettings.uiScale = std::max(kMinUIScale, gSettings.uiScale - 0.1f);
+    if (IsKeyPressed(KEY_ZERO) || IsKeyPressed(KEY_KP_0)) gSettings.uiScale = 1.0f;
+    if (gSettings.uiScale != old) {
+        gSettings.uiScale = std::round(gSettings.uiScale * 20.f) / 20.f;
+        gScaleDirty = true;
+        SaveSettings(gSettingsPath);
+    }
 }
 
 void GameImpl::ApplyOpenPanel() {
@@ -416,15 +572,19 @@ void GameImpl::ApplyOpenPanel() {
 
 // ---------------------------------------------------------------------------
 int GameImpl::Run() {
+    LoadSettings(dataDir_ + "/settings.json");
+    bool defaultSize = opt_.width == 1600 && opt_.height == 900 && opt_.screenshotPath.empty();
+    if (defaultSize) { opt_.width = gSettings.windowW; opt_.height = gSettings.windowH; }
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
     InitWindow(opt_.width, opt_.height, "Forlon Hope");
+    if (gSettings.fullscreen && opt_.screenshotPath.empty()) ToggleBorderlessWindowed();
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
 
     rlImGuiBeginInitImGui();
     ImGui::GetIO().IniFilename = nullptr;
     fonts_ = LoadUIFonts(dataDir_);
-    ApplyParchmentTheme();
+    ApplyUIScale();
     rlImGuiEndInitImGui();
 
     scenarios_ = World::ListScenarios(dataDir_);
@@ -438,6 +598,8 @@ int GameImpl::Run() {
         return 1;
     }
     ResetCamera();
+    if (opt_.openPanel == "menu-newgame") phase_ = Phase::Menu;
+    if (opt_.openPanel == "settings") settingsOpen_ = true;
 
     if (!opt_.autoCountry.empty()) {
         int id = w_->CountryByTag(opt_.autoCountry);
@@ -460,11 +622,29 @@ int GameImpl::Run() {
     while (!WindowShouldClose() && !quit_) {
         float dt = GetFrameTime();
         time_ += dt;
+        if (gScaleDirty) ApplyUIScale();
         ImGuiIO& io = ImGui::GetIO();
+        if (!io.WantTextInput) GlobalKeys();
         bool mouseFree = !io.WantCaptureMouse;
         bool keysFree = !io.WantCaptureKeyboard;
 
-        if (phase_ == Phase::Menu) {
+        if (phase_ == Phase::Title) {
+            UpdateTitleCamera(dt);
+            if (keysFree && IsKeyPressed(KEY_ESCAPE)) {
+                if (settingsOpen_) { settingsOpen_ = false; SaveSettings(gSettingsPath); }
+                else st_.screen = Screen::None;
+            }
+            BeginDrawing();
+            ClearBackground({38, 56, 78, 255});
+            DrawWorld(false);
+            DrawTitleBackground();
+            rlImGuiBegin();
+            DrawTitleUI();
+            ui_.DrawScreens(st_);
+            if (settingsOpen_) settingsOpen_ = DrawSettingsWindow();
+            rlImGuiEnd();
+        } else if (phase_ == Phase::Menu) {
+            if (keysFree && IsKeyPressed(KEY_ESCAPE)) phase_ = Phase::Title;
             UpdateCamera(mouseFree, keysFree);
             Vector2 wp = GetScreenToWorld2D(GetMousePosition(), cam_);
             ProvinceId hov = mouseFree ? mr_.ProvinceAt(*w_, wp) : kNone;
@@ -521,11 +701,12 @@ int GameImpl::Run() {
             if (st_.quitRequested) quit_ = true;
             if (st_.returnToMenu) {
                 std::string id = loadedScenario_;
-                phase_ = Phase::Menu;
+                phase_ = Phase::Title;
                 LoadScenario(id);
                 ResetCamera();
             }
         }
+        if (gSettings.showFps) DrawFPS(GetScreenWidth() - (int)S(100), GetScreenHeight() - (int)S(30));
         ++frames;
         if (!opt_.screenshotPath.empty() && frames == exitAfter) {
             Image img = LoadImageFromScreen();
@@ -534,6 +715,10 @@ int GameImpl::Run() {
         }
         EndDrawing();
         if (exitAfter > 0 && frames >= exitAfter) break;
+    }
+    if (opt_.screenshotPath.empty()) {
+        if (!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) { gSettings.windowW = GetScreenWidth(); gSettings.windowH = GetScreenHeight(); }
+        SaveSettings(gSettingsPath);
     }
     battle_.Close();
     if (mrReady_) mr_.Shutdown();

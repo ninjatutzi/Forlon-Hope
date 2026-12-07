@@ -36,6 +36,7 @@ struct UIState {
     std::vector<int> regSel;
     int recruitProvince = kNone;
     bool menuOpen = false;   // in-game menu (Esc)
+    bool settingsOpen = false;
     bool quitRequested = false;
     bool returnToMenu = false;
     Vector2 focusRequest{-1, -1};
@@ -58,6 +59,8 @@ public:
     bool PopupActive() const;
     // map tooltip for the hovered province
     void ProvinceTooltip(UIState& st, ProvinceId p);
+    // only the full-screen windows (used by the title screen for the help)
+    void DrawScreens(UIState& st);
 
 private:
     // frame parts

@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 /ForlonHope
 /build-win/
+/settings.json

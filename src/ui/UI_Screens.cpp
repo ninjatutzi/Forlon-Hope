@@ -5,6 +5,7 @@
 #include <map>
 
 #include "imgui.h"
+#include "ui/Settings.h"
 #include "ui/UI.h"
 
 namespace fh {
@@ -17,7 +18,7 @@ static void Heading(ImFont* f, const char* t) {
     ImGui::Separator();
 }
 static void Tip(const char* t) {
-    if (ImGui::BeginItemTooltip()) { ImGui::PushTextWrapPos(400); ImGui::TextUnformatted(t); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); }
+    if (ImGui::BeginItemTooltip()) { ImGui::PushTextWrapPos(S(400)); ImGui::TextUnformatted(t); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -39,7 +40,7 @@ void UI::MilitaryScreen(UIState& st) {
         ImGui::BeginDisabled(!cur && !can);
         char lbl[96];
         std::snprintf(lbl, sizeof lbl, "%s##law%d", L.name, l);
-        if (ImGui::Button(lbl, {190, 0}) && !cur) w_->SetConscriptionLaw(me, l);
+        if (ImGui::Button(lbl, {S(190), 0}) && !cur) w_->SetConscriptionLaw(me, l);
         ImGui::EndDisabled();
         if (cur) ImGui::PopStyleColor();
         if (ImGui::BeginItemTooltip()) {
@@ -56,7 +57,7 @@ void UI::MilitaryScreen(UIState& st) {
     ImGui::Spacing();
     Heading(fonts_.heading, "Army upkeep");
     float maint = (float)c.armyMaintenance;
-    ImGui::SetNextItemWidth(260);
+    ImGui::SetNextItemWidth(S(260));
     if (ImGui::SliderFloat("Maintenance", &maint, 0.5f, 1.0f, "%.2f")) c.armyMaintenance = maint;
     Tip("Lower maintenance saves gold but slows morale recovery.");
     ImGui::SameLine();
@@ -128,7 +129,7 @@ void UI::GeneralsScreen(UIState& st) {
         ImGui::BeginGroup();
         GeneralCard(ge, st, false);
         ImGui::EndGroup();
-        ImGui::SameLine(560);
+        ImGui::SameLine(S(560));
         ImGui::BeginGroup();
         if (ge.army >= 0) {
             ImGui::Text("Commands %s", w_->armies[ge.army].name.c_str());
@@ -149,7 +150,7 @@ void UI::GeneralsScreen(UIState& st) {
         }
         if (!ge.fieldMarshal) {
             std::string why;
-            ImGui::ProgressBar(std::min(1.f, ge.xp / 100.f), {150, 14}, "experience");
+            ImGui::ProgressBar(std::min(1.f, ge.xp / 100.f), {S(150), S(14)}, "experience");
             ImGui::SameLine();
             if (ImGui::SmallButton("Promote")) {
                 if (!w_->PromoteGeneral(g, &why)) w_->Log(MsgType::Info, "Cannot promote " + ge.name + ": " + why);
@@ -169,7 +170,7 @@ void UI::DiplomacyScreen(UIState& st) {
     CountryId me = Me();
     if (me < 0) { ImGui::TextDisabled("Observer mode"); EndScreen(); return; }
     Country& M = w_->countries[me];
-    ImGui::BeginChild("clist", {300, 0}, ImGuiChildFlags_Borders);
+    ImGui::BeginChild("clist", {S(300), 0}, ImGuiChildFlags_Borders);
     std::vector<CountryId> list;
     for (auto& c : w_->countries) if (c.alive && c.id != me) list.push_back(c.id);
     std::sort(list.begin(), list.end(), [&](CountryId a, CountryId b) {
@@ -178,7 +179,7 @@ void UI::DiplomacyScreen(UIState& st) {
     });
     for (CountryId id : list) {
         const Country& c = w_->countries[id];
-        Flag(c.flag, 24, 16);
+        Flag(c.flag, S(24), S(16));
         ImGui::SameLine();
         std::string tag;
         if (w_->AtWar(me, id)) tag = "  [war]";
@@ -192,7 +193,7 @@ void UI::DiplomacyScreen(UIState& st) {
     CountryId t = st.diploTarget;
     if (t < 0 || !w_->countries[t].alive) { ImGui::TextDisabled("Select a nation on the left or on the map."); ImGui::EndChild(); EndScreen(); return; }
     Country& T = w_->countries[t];
-    Flag(T.flag, 60, 40);
+    Flag(T.flag, S(60), S(40));
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::PushFont(fonts_.heading, 0);
@@ -233,7 +234,7 @@ void UI::DiplomacyScreen(UIState& st) {
     bool atWar = w_->AtWar(me, t);
     auto action = [&](const char* label, bool enabled, const World::Evaluation* ev, auto fn) {
         ImGui::BeginDisabled(!enabled);
-        if (ImGui::Button(label, {250, 0})) fn();
+        if (ImGui::Button(label, {S(250), 0})) fn();
         ImGui::EndDisabled();
         if (ev) EvalTooltip(*ev);
     };
@@ -272,13 +273,13 @@ void UI::DiplomacyScreen(UIState& st) {
         bool can = w_->CanDeclareWar(me, t, &why);
         ImGui::PushStyleColor(ImGuiCol_Button, Col(170, 70, 50));
         ImGui::BeginDisabled(!can);
-        if (ImGui::Button("Declare war...", {250, 0})) { st.declareOpen = true; st.declareTarget = t; st.declareGoal = 0; st.declareProvince = kNone; }
+        if (ImGui::Button("Declare war...", {S(250), 0})) { st.declareOpen = true; st.declareTarget = t; st.declareGoal = 0; st.declareProvince = kNone; }
         ImGui::EndDisabled();
         ImGui::PopStyleColor();
         if (!can) { ImGui::SameLine(); ImGui::TextColored(Col(150, 40, 30), "%s", why.c_str()); }
     } else {
         War* wr = w_->WarBetween(me, t);
-        if (wr && ImGui::Button("Negotiate peace...", {250, 0})) {
+        if (wr && ImGui::Button("Negotiate peace...", {S(250), 0})) {
             st.peaceOpen = true;
             st.peace = PeaceOffer{};
             st.peace.warId = wr->id;
@@ -296,7 +297,7 @@ void UI::DeclareWarDialog(UIState& st) {
     if (me < 0 || st.declareTarget < 0) { st.declareOpen = false; return; }
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f}, ImGuiCond_Appearing, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({520, 0});
+    ImGui::SetNextWindowSize({S(520), 0});
     bool open = true;
     ImGui::Begin("Declare war", &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
     const Country& T = w_->countries[st.declareTarget];
@@ -324,14 +325,14 @@ void UI::DeclareWarDialog(UIState& st) {
     ImGui::Separator();
     bool ok = st.declareGoal != 0 || st.declareProvince >= 0;
     ImGui::BeginDisabled(!ok);
-    if (ImGui::Button("Declare war!", {200, 0})) {
+    if (ImGui::Button("Declare war!", {S(200), 0})) {
         WarGoal g = st.declareGoal == 0 ? WarGoal::Conquest : st.declareGoal == 1 ? WarGoal::Puppet : st.declareGoal == 2 ? WarGoal::Humiliate : WarGoal::Embargo;
         w_->DeclareWar(me, st.declareTarget, g, st.declareProvince);
         st.declareOpen = false;
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    if (ImGui::Button("Cancel", {120, 0})) st.declareOpen = false;
+    if (ImGui::Button("Cancel", {S(120), 0})) st.declareOpen = false;
     ImGui::End();
     if (!open) st.declareOpen = false;
 }
@@ -368,7 +369,7 @@ void UI::WarsScreen(UIState& st) {
                 ImGui::TableNextColumn();
                 ImGui::TextDisabled("%s  (losses %.0f)", s == 0 ? "Attackers" : "Defenders", wr.casualties[s]);
                 for (CountryId c : s == 0 ? wr.attackers : wr.defenders) {
-                    Flag(w_->countries[c].flag, 22, 14);
+                    Flag(w_->countries[c].flag, S(22), S(14));
                     ImGui::SameLine();
                     ImGui::Text("%s%s", w_->countries[c].name.c_str(), c == wr.Leader(s) ? " (leader)" : "");
                 }
@@ -411,7 +412,7 @@ void UI::PeaceDialog(UIState& st) {
     PeaceOffer& o = st.peace;
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f}, ImGuiCond_Appearing, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({820, 620}, ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize({S(820), S(620)}, ImGuiCond_Appearing);
     bool open = true;
     ImGui::PushFont(fonts_.heading, 0);
     ImGui::Begin("Peace negotiations", &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
@@ -443,7 +444,7 @@ void UI::PeaceDialog(UIState& st) {
             if (o.terms[i].type == t && o.terms[i].target == target) { o.terms.erase(o.terms.begin() + i); return; }
         o.terms.push_back({t, target});
     };
-    ImGui::BeginChild("terms", {480, -80}, ImGuiChildFlags_Borders);
+    ImGui::BeginChild("terms", {S(480), -S(80)}, ImGuiChildFlags_Borders);
     ImGui::TextDisabled("Provinces of %s", w_->countries[loser].name.c_str());
     // provinces of the loser and its subjects
     std::vector<CountryId> losers = {loser};
@@ -477,7 +478,7 @@ void UI::PeaceDialog(UIState& st) {
     term(("Annex " + w_->countries[loser].name + " entirely").c_str(), TermType::AnnexAll, loser, nullptr);
     ImGui::EndChild();
     ImGui::SameLine();
-    ImGui::BeginChild("summary", {0, -80}, ImGuiChildFlags_Borders);
+    ImGui::BeginChild("summary", {0, -S(80)}, ImGuiChildFlags_Borders);
     double cost = w_->OfferCost(o);
     ImGui::Text("Value of the terms: %.0f", cost);
     if (o.fromIsWinner) ImGui::Text("Our war score: %+.0f", ws);
@@ -500,14 +501,14 @@ void UI::PeaceDialog(UIState& st) {
     auto ev = w_->EvaluatePeace(o);
     ImGui::TextColored(ev.accept ? Col(40, 120, 40) : Col(160, 40, 30), "%s (%+.0f)", ev.accept ? "They are likely to accept." : "They will refuse.", ev.score);
     EvalTooltip(ev);
-    if (ImGui::Button("Send the offer", {200, 0})) {
+    if (ImGui::Button("Send the offer", {S(200), 0})) {
         if (ev.accept) { w_->ApplyPeace(o); st.peaceOpen = false; }
         else w_->Log(MsgType::Diplomacy, w_->countries[o.to].name + " has rejected our peace offer.");
     }
     ImGui::SameLine();
-    if (ImGui::Button("White peace terms", {200, 0})) o.terms.clear();
+    if (ImGui::Button("White peace terms", {S(200), 0})) o.terms.clear();
     ImGui::SameLine();
-    if (ImGui::Button("Close", {120, 0})) st.peaceOpen = false;
+    if (ImGui::Button("Close", {S(120), 0})) st.peaceOpen = false;
     ImGui::End();
     if (!open) st.peaceOpen = false;
 }
@@ -549,10 +550,10 @@ void UI::EconomyScreen(UIState& st) {
     ImGui::Text("Balance %+.1f per month   Treasury %.0f   Trade efficiency %.0f%%", b.Income() - b.Expenses(), c.treasury, c.tradeEfficiency * 100);
     Heading(fonts_.heading, "Policy");
     float tax = (float)c.taxRate, edu = (float)c.eduSpending;
-    ImGui::SetNextItemWidth(300);
+    ImGui::SetNextItemWidth(S(300));
     if (ImGui::SliderFloat("Tax rate", &tax, 0.1f, 0.9f, "%.2f")) c.taxRate = tax;
     Tip("Higher taxes bring gold but lower stability.");
-    ImGui::SetNextItemWidth(300);
+    ImGui::SetNextItemWidth(S(300));
     if (ImGui::SliderFloat("Education spending", &edu, 0.0f, 1.0f, "%.2f")) c.eduSpending = edu;
     Tip("Education raises literacy, which speeds up research, raises taxes and makes manufactories more productive.");
     ImGui::Text("Literacy %.1f%%   Birth rate %.1f%%   Mortality %.1f%%   Population %.2fM", c.literacy * 100, (c.birthRate + c.mods.birthRate) * 100,
@@ -587,11 +588,11 @@ void UI::ProductionScreen(UIState& st) {
     for (int i = 0; i < kEquipCount; ++i) used += c.factoryLines[i];
     if (ImGui::BeginTable("lines", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
         ImGui::TableSetupColumn("Equipment");
-        ImGui::TableSetupColumn("Manufactories", ImGuiTableColumnFlags_WidthFixed, 150);
+        ImGui::TableSetupColumn("Manufactories", ImGuiTableColumnFlags_WidthFixed, S(150));
         ImGui::TableSetupColumn("Needs per manufactory");
-        ImGui::TableSetupColumn("Efficiency", ImGuiTableColumnFlags_WidthFixed, 90);
-        ImGui::TableSetupColumn("Output / month", ImGuiTableColumnFlags_WidthFixed, 110);
-        ImGui::TableSetupColumn("Stockpile", ImGuiTableColumnFlags_WidthFixed, 90);
+        ImGui::TableSetupColumn("Efficiency", ImGuiTableColumnFlags_WidthFixed, S(90));
+        ImGui::TableSetupColumn("Output / month", ImGuiTableColumnFlags_WidthFixed, S(110));
+        ImGui::TableSetupColumn("Stockpile", ImGuiTableColumnFlags_WidthFixed, S(90));
         ImGui::TableHeadersRow();
         for (int i = 0; i < kEquipCount; ++i) {
             const GoodInfo& g = w_->goods[kEquipFirst + i];
@@ -683,10 +684,10 @@ void UI::ResearchScreen(UIState& st) {
                 ImGui::PushStyleColor(ImGuiCol_Button, bc);
                 char lbl[96];
                 std::snprintf(lbl, sizeof lbl, "%s%s\n%.0f points", done ? "[done] " : cur ? "> " : "", t.name.c_str(), t.cost);
-                if (ImGui::Button(lbl, {-1, 46}) && can) c.currentTech = (int)i;
+                if (ImGui::Button(lbl, {-1, S(46)}) && can) c.currentTech = (int)i;
                 ImGui::PopStyleColor();
                 if (ImGui::BeginItemTooltip()) {
-                    ImGui::PushTextWrapPos(380);
+                    ImGui::PushTextWrapPos(S(380));
                     ImGui::TextUnformatted(t.desc.c_str());
                     for (auto& [k2, v] : t.effects) ImGui::BulletText("%s %+.2f", k2.c_str(), v);
                     if (!t.unlock.empty()) ImGui::BulletText("Unlocks %s", t.unlock.c_str());
@@ -730,8 +731,8 @@ void UI::PopulationScreen(UIState& st) {
             const Culture& cu = w_->cultures[k];
             bool acc = w_->IsAcceptedCulture(c, k);
             ImVec2 p = ImGui::GetCursorScreenPos();
-            ImGui::GetWindowDrawList()->AddRectFilled(p, {p.x + 14, p.y + 14}, IM_COL32(cu.color.r, cu.color.g, cu.color.b, 255));
-            ImGui::Dummy({16, 14});
+            ImGui::GetWindowDrawList()->AddRectFilled(p, {p.x + S(14), p.y + S(14)}, IM_COL32(cu.color.r, cu.color.g, cu.color.b, 255));
+            ImGui::Dummy({S(16), S(14)});
             ImGui::SameLine();
             ImGui::Text("%-16s %5.1f%%  %s", cu.name.c_str(), n / total * 100, acc ? "" : "(not accepted)");
         }
@@ -787,7 +788,7 @@ void UI::LedgerScreen(UIState& st) {
             const Country& c = w_->countries[id];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            Flag(c.flag, 22, 14);
+            Flag(c.flag, S(22), S(14));
             ImGui::SameLine();
             if (ImGui::Selectable((c.name + "##l" + std::to_string(id)).c_str(), false, ImGuiSelectableFlags_SpanAllColumns) && id != Me()) {
                 st.diploTarget = id;

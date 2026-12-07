@@ -7,6 +7,7 @@
 #include <random>
 
 #include "imgui.h"
+#include "ui/Settings.h"
 #include "raymath.h"
 #include "render/MapRenderer.h"
 
@@ -348,7 +349,7 @@ void BattleScene::DrawUI(World& w) {
     const Province& p = w.provinces[b.province];
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y - 8}, ImGuiCond_Always, {0.5f, 1});
-    ImGui::SetNextWindowSize({std::min(1100.f, io.DisplaySize.x - 40), 0});
+    ImGui::SetNextWindowSize({std::min(S(1100), io.DisplaySize.x - 40), 0});
     ImGui::Begin("##battlehdr", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
     const char* phase = b.phase == BattlePhase::Skirmish ? "Skirmish" : b.phase == BattlePhase::Fire ? "Fire" : "Shock";
     std::string title = "Battle of " + p.name;

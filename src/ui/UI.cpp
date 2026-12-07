@@ -1,6 +1,7 @@
 // Main interface: theme, top bar, outliner, province & army panels, popups and tooltips.
 #include "ui/UI.h"
 #include "ui/Icons.h"
+#include "ui/Settings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -170,8 +171,8 @@ bool UI::PopupActive() const { return !w_->popups.empty(); }
 
 bool UI::BeginScreen(const char* title, UIState& st, float wdt, float hgt) {
     ImGuiIO& io = ImGui::GetIO();
-    ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f + 20}, ImGuiCond_Appearing, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({std::min(wdt, io.DisplaySize.x - 40), std::min(hgt, io.DisplaySize.y - 120)}, ImGuiCond_Appearing);
+    ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f + S(20)}, ImGuiCond_Appearing, {0.5f, 0.5f});
+    ImGui::SetNextWindowSize({std::min(S(wdt), io.DisplaySize.x - 40), std::min(S(hgt), io.DisplaySize.y - S(120))}, ImGuiCond_Appearing);
     bool open = true;
     ImGui::PushFont(fonts_.heading, 0);
     bool vis = ImGui::Begin(title, &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
@@ -189,6 +190,15 @@ void UI::Draw(UIState& st) {
     if (!st.selectedArmies.empty()) ArmyPanel(st);
     else if (st.selectedProvince >= 0) ProvincePanel(st);
     MessageTicker(st);
+    DrawScreens(st);
+    if (st.peaceOpen) PeaceDialog(st);
+    if (st.declareOpen) DeclareWarDialog(st);
+    if (st.menuOpen) InGameMenu(st);
+    if (st.settingsOpen) st.settingsOpen = DrawSettingsWindow();
+    Popups(st);
+}
+
+void UI::DrawScreens(UIState& st) {
     switch (st.screen) {
         case Screen::Military: MilitaryScreen(st); break;
         case Screen::Generals: GeneralsScreen(st); break;
@@ -203,34 +213,34 @@ void UI::Draw(UIState& st) {
         case Screen::Help: HelpScreen(st); break;
         default: break;
     }
-    if (st.peaceOpen) PeaceDialog(st);
-    if (st.declareOpen) DeclareWarDialog(st);
-    if (st.menuOpen) InGameMenu(st);
-    Popups(st);
 }
+
+// layout of the top rows, measured each frame (used by the panels below them)
+static float gClockW = 0, gTopRowsBottom = 0;
+static bool gClockCompact = false;
 
 static void StatItem(Icon icon, const char* label, const char* value, const char* tip, ImVec4 col = ImVec4(0, 0, 0, 0)) {
     ImGui::BeginGroup();
     float y = ImGui::GetCursorPosY();
     ImGui::SetCursorPosY(y - 2);
     IconItem(icon, 22);
-    ImGui::SameLine(0, 5);
+    ImGui::SameLine(0, S(5));
     ImGui::SetCursorPosY(y);
     if (col.w > 0) ImGui::TextColored(col, "%s", value);
     else ImGui::TextUnformatted(value);
     ImGui::EndGroup();
     if (ImGui::BeginItemTooltip()) {
         ImGui::TextColored(ImVec4(0.45f, 0.13f, 0.09f, 1), "%s", label);
-        if (tip) { ImGui::PushTextWrapPos(380); ImGui::TextUnformatted(tip); ImGui::PopTextWrapPos(); }
+        if (tip) { ImGui::PushTextWrapPos(S(380)); ImGui::TextUnformatted(tip); ImGui::PopTextWrapPos(); }
         ImGui::EndTooltip();
     }
-    ImGui::SameLine(0, 20);
+    ImGui::SameLine(0, S(20));
 }
 
 void UI::TopBar(UIState& st) {
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({0, 0});
-    ImGui::SetNextWindowSize({io.DisplaySize.x, 44});
+    ImGui::SetNextWindowSize({io.DisplaySize.x, S(44)});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
     ImGui::Begin("##topbar", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
     ImGui::PopStyleVar();
@@ -238,16 +248,16 @@ void UI::TopBar(UIState& st) {
     char buf[96];
     if (me >= 0) {
         Country& c = w_->countries[me];
-        ImGui::SetCursorPosY(8);
-        Flag(c.flag, 42, 28);
+        ImGui::SetCursorPosY(S(8));
+        Flag(c.flag, S(42), S(28));
         if (ImGui::IsItemClicked()) st.screen = Screen::Ledger;
         ImGui::SameLine();
-        ImGui::SetCursorPosY(10);
+        ImGui::SetCursorPosY(S(10));
         ImGui::PushFont(fonts_.heading, 0);
         ImGui::TextUnformatted(c.name.c_str());
         ImGui::PopFont();
-        ImGui::SameLine(0, 22);
-        ImGui::SetCursorPosY(11);
+        ImGui::SameLine(0, S(22));
+        ImGui::SetCursorPosY(S(11));
         double bal = c.budget.Income() - c.budget.Expenses();
         std::snprintf(buf, sizeof buf, "%.0f (%+.0f)", c.treasury, bal);
         StatItem(Icon::Coin, "Treasury", buf, "Gold in the treasury and last month's balance. Open the Economy screen for the budget.", c.treasury < 0 ? Col(170, 30, 20) : ImVec4(0, 0, 0, 0));
@@ -290,42 +300,60 @@ void UI::TopBar(UIState& st) {
             if (ImGui::IsItemClicked() && firstBattle >= 0) { st.wantBattleView = true; st.battleToOpen = firstBattle; }
         }
     } else {
-        ImGui::SetCursorPosY(10);
+        ImGui::SetCursorPosY(S(10));
         ImGui::PushFont(fonts_.heading, 0);
         ImGui::TextUnformatted("Observer mode");
         ImGui::PopFont();
-        ImGui::SameLine(0, 20);
+        ImGui::SameLine(0, S(20));
     }
-    // date & speed on the right
-    float right = io.DisplaySize.x - 470;
-    ImGui::SetCursorPos({right - 30, 9});
-    IconItem(Icon::Calendar, 22);
-    ImGui::SameLine(0, 8);
-    ImGui::SetCursorPosY(9);
+    // date & speed on the right - or in a second row when the bar is too narrow at large interface sizes
+    float statsEnd = ImGui::GetCursorPosX();
+    bool compact = statsEnd + S(500) > io.DisplaySize.x;
+    if (compact) {
+        ImGui::End();
+        ImGui::SetNextWindowPos({io.DisplaySize.x, S(44)}, ImGuiCond_Always, {1, 0});
+        ImGui::Begin("##clock", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                          ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    } else {
+        ImGui::SetCursorPos({io.DisplaySize.x - S(500), S(9)});
+    }
+    float rowY = ImGui::GetCursorPosY();
+    IconItem(Icon::Calendar, S(22));
+    ImGui::SameLine(0, S(8));
+    ImGui::SetCursorPosY(rowY);
     ImGui::PushFont(fonts_.heading, 0);
     std::snprintf(buf, sizeof buf, "%s", w_->date.ToString().c_str());
     ImGui::TextUnformatted(buf);
+    float dateW = ImGui::CalcTextSize("30 SEPTEMBER 1888").x;   // keep the buttons from jumping as the date changes
+    float dateEnd = ImGui::GetItemRectMin().x - ImGui::GetWindowPos().x + dateW;
     ImGui::PopFont();
     if (ImGui::BeginItemTooltip()) { ImGui::Text("%s", w_->SeasonName()); ImGui::EndTooltip(); }
-    ImGui::SameLine(right + 210);
-    ImGui::SetCursorPosY(8);
-    if (ImGui::Button(st.paused ? " > " : " || ", {36, 0})) st.paused = !st.paused;
+    ImGui::SameLine(dateEnd + S(14));
+    ImGui::SetCursorPosY(rowY - S(1));
+    if (ImGui::Button(st.paused ? " > " : " || ", {S(36), 0})) st.paused = !st.paused;
     if (ImGui::BeginItemTooltip()) { ImGui::Text("Pause / resume (Space)"); ImGui::EndTooltip(); }
     for (int s = 1; s <= 5; ++s) {
-        ImGui::SameLine(0, 2);
+        ImGui::SameLine(0, S(2));
         bool on = st.speed >= s;
         ImGui::PushStyleColor(ImGuiCol_Button, on ? Col(150, 70, 45) : Col(196, 164, 112));
         char lbl[8];
         std::snprintf(lbl, sizeof lbl, "%d##sp", s);
-        if (ImGui::Button(lbl, {24, 0})) { st.speed = s; st.paused = false; }
+        if (ImGui::Button(lbl, {S(24), 0})) { st.speed = s; st.paused = false; }
         ImGui::PopStyleColor();
     }
-    ImGui::SameLine(0, 10);
+    ImGui::SameLine(0, S(10));
     if (ImGui::Button("Menu")) st.menuOpen = true;
+    gClockCompact = compact;
+    if (compact) {
+        gClockW = ImGui::GetWindowWidth();
+        gTopRowsBottom = ImGui::GetWindowPos().y + ImGui::GetWindowHeight();
+    } else {
+        gTopRowsBottom = 0;
+    }
     ImGui::End();
 
-    // screen buttons below the top bar
-    ImGui::SetNextWindowPos({0, 44});
+    // screen buttons below the top bar (they wrap when the clock shares their row)
+    ImGui::SetNextWindowPos({0, S(44)});
     ImGui::Begin("##screens", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
                                         ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoBringToFrontOnFocus);
     struct B { const char* l; Screen s; const char* key; };
@@ -333,14 +361,23 @@ void UI::TopBar(UIState& st) {
                            {"Wars", Screen::Wars, "F4"}, {"Economy", Screen::Economy, "F5"}, {"Production", Screen::Production, "F6"},
                            {"Research", Screen::Research, "F7"}, {"Population", Screen::Population, "F8"}, {"Ledger", Screen::Ledger, "F9"},
                            {"Messages", Screen::Messages, "F10"}, {"Help", Screen::Help, "F11"}};
+    float maxX = gClockCompact ? io.DisplaySize.x - gClockW - S(12) : io.DisplaySize.x - S(8);
+    ImGuiStyle& style = ImGui::GetStyle();
+    bool firstInRow = true;
     for (auto& b : bs) {
+        float bw = ImGui::CalcTextSize(b.l).x + style.FramePadding.x * 2;
+        if (!firstInRow) {
+            ImGui::SameLine(0, S(3));
+            if (ImGui::GetCursorScreenPos().x + bw > maxX) ImGui::NewLine();
+        }
+        firstInRow = false;
         bool on = st.screen == b.s;
         if (on) ImGui::PushStyleColor(ImGuiCol_Button, Col(150, 70, 45));
         if (ImGui::Button(b.l)) st.screen = on ? Screen::None : b.s;
         if (on) ImGui::PopStyleColor();
         if (ImGui::BeginItemTooltip()) { ImGui::Text("%s", b.key); ImGui::EndTooltip(); }
-        ImGui::SameLine(0, 3);
     }
+    gTopRowsBottom = std::max(gTopRowsBottom, ImGui::GetWindowPos().y + ImGui::GetWindowHeight());
     ImGui::End();
 }
 
@@ -352,9 +389,9 @@ void UI::MapModeBar(UIState& st) {
     for (int m = 0; m < (int)MapMode::Count; ++m) {
         bool on = (int)st.mapMode == m;
         if (on) ImGui::PushStyleColor(ImGuiCol_Button, Col(150, 70, 45));
-        if (ImGui::Button(MapModeName((MapMode)m), {96, 0})) st.mapMode = (MapMode)m;
+        if (ImGui::Button(MapModeName((MapMode)m), {S(96), 0})) st.mapMode = (MapMode)m;
         if (on) ImGui::PopStyleColor();
-        if (m % 2 == 0) ImGui::SameLine(0, 3);
+        if (m % 2 == 0) ImGui::SameLine(0, S(3));
     }
     ImGui::End();
 }
@@ -363,8 +400,10 @@ void UI::Outliner(UIState& st) {
     CountryId me = Me();
     if (me < 0) return;
     ImGuiIO& io = ImGui::GetIO();
-    ImGui::SetNextWindowPos({io.DisplaySize.x - 8, 90}, ImGuiCond_Always, {1, 0});
-    ImGui::SetNextWindowSizeConstraints({230, 0}, {300, std::max(200.f, io.DisplaySize.y - 330)});
+    float top = std::max(S(90), gTopRowsBottom + S(4));
+    ImGui::SetNextWindowPos({io.DisplaySize.x - 8, top}, ImGuiCond_Always, {1, 0});
+    // leave room for the map-mode box in the lower right corner
+    ImGui::SetNextWindowSizeConstraints({S(230), 0}, {S(300), std::max(S(120), io.DisplaySize.y - top - S(250))});
     ImGui::Begin("##outliner", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::PushFont(fonts_.heading, 0);
     ImGui::TextUnformatted("Armies");
@@ -412,7 +451,7 @@ void UI::Outliner(UIState& st) {
             auto& q = c.recruitQueue[i];
             char lbl[96];
             std::snprintf(lbl, sizeof lbl, "%s (%s)", w_->unitTypes[q.unitType].name.c_str(), w_->provinces[q.province].name.c_str());
-            ImGui::ProgressBar(1.f - (float)q.daysLeft / std::max(1, q.totalDays), {-1, 16}, lbl);
+            ImGui::ProgressBar(1.f - (float)q.daysLeft / std::max(1, q.totalDays), {-1, S(16)}, lbl);
         }
         if (c.recruitQueue.size() > 8) ImGui::TextDisabled("... and %d more", (int)c.recruitQueue.size() - 8);
     }
@@ -460,7 +499,7 @@ void UI::ProvincePanel(UIState& st) {
     ImGuiIO& io = ImGui::GetIO();
     const Province& p = w_->provinces[st.selectedProvince];
     ImGui::SetNextWindowPos({8, io.DisplaySize.y - 8}, ImGuiCond_Always, {0, 1});
-    ImGui::SetNextWindowSize({400, 0});
+    ImGui::SetNextWindowSize({S(400), 0});
     bool open = true;
     ImGui::PushFont(fonts_.heading, 0);
     ImGui::Begin((p.name + "###prov").c_str(), &open, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
@@ -470,7 +509,7 @@ void UI::ProvincePanel(UIState& st) {
     CountryId me = Me();
     if (p.owner >= 0) {
         const Country& o = w_->countries[p.owner];
-        Flag(o.flag, 36, 24);
+        Flag(o.flag, S(36), S(24));
         ImGui::SameLine();
         ImGui::BeginGroup();
         ImGui::Text("%s", o.name.c_str());
@@ -523,7 +562,7 @@ void UI::ProvincePanel(UIState& st) {
             ImGui::BeginDisabled(!ok);
             char lbl[80];
             std::snprintf(lbl, sizeof lbl, "%s##r%zu", t.name.c_str(), u);
-            if (ImGui::Button(lbl, {185, 0})) w_->Recruit(me, (int)u, p.id);
+            if (ImGui::Button(lbl, {S(185), 0})) w_->Recruit(me, (int)u, p.id);
             ImGui::EndDisabled();
             if (ImGui::BeginItemTooltip()) {
                 ImGui::Text("%s: %d men, %.0f gold, %d days", t.name.c_str(), t.men, t.cost, t.days);
@@ -550,7 +589,7 @@ void UI::ArmyPanel(UIState& st) {
     if (st.selectedArmies.empty()) return;
     CountryId me = Me();
     ImGui::SetNextWindowPos({8, io.DisplaySize.y - 8}, ImGuiCond_Always, {0, 1});
-    ImGui::SetNextWindowSize({560, std::min(560.f, io.DisplaySize.y - 140)});
+    ImGui::SetNextWindowSize({S(560), std::min(S(560), io.DisplaySize.y - S(140))});
     Army& a = w_->armies[st.selectedArmies.front()];
     bool mine = a.owner == me;
     bool open = true;
@@ -582,7 +621,7 @@ void UI::ArmyPanel(UIState& st) {
         return;
     }
     const Country& owner = w_->countries[a.owner];
-    Flag(owner.flag, 30, 20);
+    Flag(owner.flag, S(30), S(20));
     ImGui::SameLine();
     int men = w_->ArmyMen(a), ideal = w_->ArmyIdealSize(a);
     ImGui::Text("%s  -  %d regiments, %d men", owner.adj.c_str(), a.Size(), men);
@@ -593,7 +632,7 @@ void UI::ArmyPanel(UIState& st) {
     if (men > ideal) {
         ImGui::TextColored(Col(170, 60, 20), "Too large: %d men over the %d an army can feed and move with.", men - ideal, ideal);
         if (ImGui::BeginItemTooltip()) {
-            ImGui::PushTextWrapPos(380);
+            ImGui::PushTextWrapPos(S(380));
             ImGui::Text("Napoleonic corps of 20-30,000 men could live off the land. Larger columns crawl along a single road and strip the countryside bare.");
             ImGui::Text("Speed x%.2f, supply use x%.2f. A field marshal and good logistics raise the limit.", w_->ArmySizeSpeedMult(a), w_->ArmySizeSupplyMult(a));
             ImGui::PopTextWrapPos();
@@ -628,10 +667,10 @@ void UI::ArmyPanel(UIState& st) {
     ImGui::Separator();
     if (ImGui::BeginTable("regs", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH, {0, mine ? -70.f : -4.f})) {
         ImGui::TableSetupColumn("Regiment", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Men", ImGuiTableColumnFlags_WidthFixed, 110);
-        ImGui::TableSetupColumn("Morale", ImGuiTableColumnFlags_WidthFixed, 90);
-        ImGui::TableSetupColumn("Exp.", ImGuiTableColumnFlags_WidthFixed, 44);
-        ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 70);
+        ImGui::TableSetupColumn("Men", ImGuiTableColumnFlags_WidthFixed, S(110));
+        ImGui::TableSetupColumn("Morale", ImGuiTableColumnFlags_WidthFixed, S(90));
+        ImGui::TableSetupColumn("Exp.", ImGuiTableColumnFlags_WidthFixed, S(44));
+        ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, S(70));
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
         for (int i = 0; i < a.Size(); ++i) {
@@ -655,10 +694,10 @@ void UI::ArmyPanel(UIState& st) {
             ImGui::TableNextColumn();
             char b[32];
             std::snprintf(b, sizeof b, "%.0f/%d", r.strength, t.men);
-            ImGui::ProgressBar(r.strength / t.men, {-1, 16}, b);
+            ImGui::ProgressBar(r.strength / t.men, {-1, S(16)}, b);
             ImGui::TableNextColumn();
             ImGui::PushStyleColor(ImGuiCol_PlotHistogram, Col(60, 120, 50));
-            ImGui::ProgressBar(r.morale, {-1, 16}, "");
+            ImGui::ProgressBar(r.morale, {-1, S(16)}, "");
             ImGui::PopStyleColor();
             ImGui::TableNextColumn();
             ImGui::Text("%.0f%%", r.experience * 100);
@@ -762,8 +801,8 @@ void UI::BattleJoinButtons(UIState& st, const std::vector<ArmyId>& ids) {
         const Country& foeC = w_->countries[b.side[1 - side].leader];
         float ours = w_->SideStrength(b, side), theirs = w_->SideStrength(b, 1 - side);
         ImVec2 p = ImGui::GetCursorScreenPos();
-        DrawIcon(ImGui::GetWindowDrawList(), p, 20, Icon::Swords);
-        ImGui::Dummy({22, 20});
+        DrawIcon(ImGui::GetWindowDrawList(), p, S(20), Icon::Swords);
+        ImGui::Dummy({S(22), S(20)});
         ImGui::SameLine();
         ImGui::Text("%s: %s %.0fk vs %s %.0fk, day %d", w_->provinces[b.province].name.c_str(), friendC.name.c_str(), ours / 1000, foeC.name.c_str(),
                     theirs / 1000, b.day + 1);
@@ -796,7 +835,7 @@ void UI::BattleJoinButtons(UIState& st, const std::vector<ArmyId>& ids) {
 }
 
 void UI::GeneralCard(const General& g, UIState& st, bool compact) {
-    Portrait(g, compact ? 54.f : 72.f);
+    Portrait(g, S(compact ? 54.f : 72.f));
     ImGui::SameLine();
     ImGui::BeginGroup();
     ImGui::Text("%s%s", g.fieldMarshal ? "Field Marshal " : "General ", g.name.c_str());
@@ -849,7 +888,7 @@ void UI::Popups(UIState& st) {
     Popup& p = w_->popups.front();
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.42f}, ImGuiCond_Always, {0.5f, 0.5f});
-    ImGui::SetNextWindowSize({520, 0});
+    ImGui::SetNextWindowSize({S(520), 0});
     if (!ImGui::IsPopupOpen("##event")) ImGui::OpenPopup("##event");
     if (ImGui::BeginPopupModal("##event", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
         ImGui::PushFont(fonts_.title, 0);
@@ -858,7 +897,7 @@ void UI::Popups(UIState& st) {
         ImGui::TextColored(Col(110, 38, 28), "%s", p.title.c_str());
         ImGui::PopFont();
         ImGui::Separator();
-        ImGui::PushTextWrapPos(500);
+        ImGui::PushTextWrapPos(S(500));
         ImGui::TextUnformatted(p.text.c_str());
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
@@ -883,10 +922,11 @@ void UI::InGameMenu(UIState& st) {
     ImGui::SetNextWindowPos({io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f}, ImGuiCond_Always, {0.5f, 0.5f});
     if (!ImGui::IsPopupOpen("Forlon Hope##menu")) ImGui::OpenPopup("Forlon Hope##menu");
     if (ImGui::BeginPopupModal("Forlon Hope##menu", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
-        if (ImGui::Button("Resume", {260, 0})) { st.menuOpen = false; ImGui::CloseCurrentPopup(); }
-        if (ImGui::Button("How to play", {260, 0})) { st.menuOpen = false; st.screen = Screen::Help; ImGui::CloseCurrentPopup(); }
-        if (ImGui::Button("Return to the main menu", {260, 0})) { st.menuOpen = false; st.returnToMenu = true; ImGui::CloseCurrentPopup(); }
-        if (ImGui::Button("Quit the game", {260, 0})) { st.quitRequested = true; ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("Resume", {S(260), 0})) { st.menuOpen = false; ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("How to play", {S(260), 0})) { st.menuOpen = false; st.screen = Screen::Help; ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("Settings", {S(260), 0})) { st.menuOpen = false; st.settingsOpen = true; ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("Return to the main menu", {S(260), 0})) { st.menuOpen = false; st.returnToMenu = true; ImGui::CloseCurrentPopup(); }
+        if (ImGui::Button("Quit the game", {S(260), 0})) { st.quitRequested = true; ImGui::CloseCurrentPopup(); }
         ImGui::EndPopup();
     }
 }
