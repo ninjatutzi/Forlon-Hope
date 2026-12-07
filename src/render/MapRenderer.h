@@ -17,6 +17,19 @@ struct CountryLabel {
     bool valid = false;
 };
 
+struct Glyph {
+    float x, y, size;
+    uint8_t type;      // atlas cell
+    uint8_t shade;     // brightness variation
+    int16_t province;
+};
+
+struct House {
+    float x, y, w, h;
+    Color roof;
+    uint8_t kind;      // 0 house, 1 church, 2 tower
+};
+
 struct ArmyMarker {
     ArmyId army = kNone;
     Rectangle rect{};   // screen space
@@ -45,7 +58,17 @@ private:
     void DrawLabels(World& w, const Camera2D& cam);
     void DrawCities(World& w, const Camera2D& cam);
     void DrawPaths(World& w, const Camera2D& cam, const std::vector<ArmyId>& selectedArmies, float time);
+    void BuildAtlas();
+    void BuildGlyphs(World& w);
+    void BuildCities(World& w);
+    void DrawGlyphs(World& w, const Camera2D& cam);
+    void DrawTowns(World& w, const Camera2D& cam);
 
+public:
+    Texture2D& Atlas() { return atlas_; }
+    static constexpr int kAtlasCell = 64;
+    enum GlyphType { GTreeLeaf1, GTreeLeaf2, GTreeConifer, GMountain1, GMountain2, GHill, GReeds, GPalm, GDune, GConifer2, GGlyphCount };
+private:
     Texture2D idTex_{}, terrainTex_{}, lutTex_{};
     Shader shader_{};
     int locTerrain_ = -1, locLut_ = -1, locMapSize_ = -1, locZoom_ = -1, locTime_ = -1, locFill_ = -1, locSel_ = -1, locHover_ = -1;
@@ -56,6 +79,11 @@ private:
     Font labelFont_{}, textFont_{};
     std::vector<ArmyMarker> markers_;
     int lutW_ = 1024;
+    Texture2D atlas_{};
+    std::vector<Glyph> glyphs_;
+    std::vector<std::vector<House>> towns_;
+    std::vector<float> provSnow_;
+    int locSnow_ = -1;
 };
 
 // helpers shared by renderers

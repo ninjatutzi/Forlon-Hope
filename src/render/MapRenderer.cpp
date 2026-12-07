@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <queue>
+#include <random>
 
 #include "raymath.h"
 #include "rlgl.h"
@@ -40,6 +41,13 @@ int ownerOf(int id) {
     return int(o.r * 255.0 + 0.5) + int(o.g * 255.0 + 0.5) * 256;
 }
 
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void main() {
     vec2 uv = fragTexCoord;
     vec2 texel = 1.0 / mapSize;
@@ -50,8 +58,19 @@ void main() {
     bool land = kind < 0.5;
 
     if (land) {
+        // seasons: snow cover and mud are painted onto the ground first, so the nation colours stay readable
+        vec4 season = lut(id, 3);
+        float cover = 0.0;
+        if (season.a > 0.01 || season.g > 0.01) {
+            vec2 p = uv * mapSize;
+            float n = vnoise(p * 0.09) * 0.65 + vnoise(p * 0.31) * 0.35;
+            cover = smoothstep(0.0, 0.35, season.a * 1.4 - (1.0 - n) * 0.55);
+            base = mix(base, vec3(0.93, 0.95, 0.98) * (0.88 + 0.12 * n), cover * 0.9);
+            base = mix(base, vec3(0.40, 0.33, 0.24), season.g * 0.35);
+        }
         vec4 fill = lut(id, 0);
-        col = mix(base, fill.rgb * (0.75 + 0.35 * dot(base, vec3(0.33))), fill.a * fillAlpha);
+        col = mix(base, fill.rgb * (0.75 + 0.35 * dot(base, vec3(0.33))), fill.a * fillAlpha * (1.0 - 0.25 * cover));
+        col = mix(col, vec3(0.95, 0.96, 0.99), cover * 0.18);
         // occupation stripes
         vec4 stripe = lut(id, 2);
         if (stripe.a > 0.5) {
@@ -317,6 +336,10 @@ bool MapRenderer::Init(World& w) {
     UnloadImage(idImg);
 
     BuildTerrainTexture(w);
+    BuildAtlas();
+    BuildGlyphs(w);
+    BuildCities(w);
+    provSnow_.assign(w.provinces.size(), 0.f);
 
     lut_.assign((size_t)lutW_ * 4 * 4, 0);
     Image lutImg = GenImageColor(lutW_, 4, BLANK);
@@ -351,6 +374,7 @@ void MapRenderer::Shutdown() {
     UnloadTexture(idTex_);
     UnloadTexture(terrainTex_);
     UnloadTexture(lutTex_);
+    UnloadTexture(atlas_);
     UnloadShader(shader_);
     UnloadFont(labelFont_);
     UnloadFont(textFont_);
@@ -360,6 +384,265 @@ ProvinceId MapRenderer::ProvinceAt(const World& w, Vector2 p) const {
     int id = w.map.At((int)p.x, (int)p.y);
     if (id >= (int)w.provinces.size()) return kNone;
     return id;
+}
+
+// ---------------------------------------------------------------------------
+// biome decorations: trees, mountains, hills, reeds, palms and dunes drawn from a procedural atlas
+static void ImgTri(Image* img, Vector2 a, Vector2 b, Vector2 c, Color col) { ImageDrawTriangle(img, a, b, c, col); }
+
+void MapRenderer::BuildAtlas() {
+    const int S = kAtlasCell * 2;  // draw at double resolution, then downsample
+    Image img = GenImageColor(S * GGlyphCount, S, BLANK);
+    auto ox = [&](int cell) { return (float)(cell * S); };
+    auto C = [](int r, int g, int b, int a = 255) { return Color{(unsigned char)r, (unsigned char)g, (unsigned char)b, (unsigned char)a}; };
+    // deciduous trees
+    for (int v = 0; v < 2; ++v) {
+        float x = ox(GTreeLeaf1 + v), cx = x + S / 2.f;
+        ImageDrawRectangle(&img, (int)(cx - 5), (int)(S * 0.62f), 10, (int)(S * 0.3f), C(80, 55, 35));
+        Color dark = v == 0 ? C(46, 82, 40) : C(60, 92, 38), mid = v == 0 ? C(64, 110, 52) : C(84, 120, 48), lite = v == 0 ? C(96, 145, 70) : C(120, 150, 62);
+        ImageDrawCircleV(&img, {cx, S * 0.42f}, S * 0.30f, dark);
+        ImageDrawCircleV(&img, {cx - S * 0.12f, S * 0.40f}, S * 0.20f, mid);
+        ImageDrawCircleV(&img, {cx + S * 0.10f, S * 0.32f}, S * 0.19f, mid);
+        ImageDrawCircleV(&img, {cx - S * 0.06f, S * 0.27f}, S * 0.12f, lite);
+    }
+    // conifers
+    for (int v = 0; v < 2; ++v) {
+        int cell = v == 0 ? GTreeConifer : GConifer2;
+        float x = ox(cell), cx = x + S / 2.f;
+        ImageDrawRectangle(&img, (int)(cx - 4), (int)(S * 0.75f), 8, (int)(S * 0.2f), C(70, 50, 32));
+        Color d = v == 0 ? C(30, 64, 44) : C(38, 72, 50), l = v == 0 ? C(46, 90, 60) : C(56, 98, 66);
+        for (int k = 0; k < 3; ++k) {
+            float top = S * (0.08f + k * 0.2f), bot = S * (0.42f + k * 0.18f), hw = S * (0.16f + k * 0.07f);
+            ImgTri(&img, {cx, top}, {cx - hw, bot}, {cx + hw, bot}, d);
+            ImgTri(&img, {cx, top}, {cx - hw, bot}, {cx, bot}, l);
+        }
+    }
+    // mountains
+    for (int v = 0; v < 2; ++v) {
+        float x = ox(GMountain1 + v);
+        float peak = x + S * (v == 0 ? 0.5f : 0.42f), top = S * (v == 0 ? 0.12f : 0.2f);
+        Vector2 a{peak, top}, l{x + 4, S * 0.92f}, r{x + S - 4, S * 0.92f};
+        ImgTri(&img, a, l, r, C(122, 108, 92));
+        ImgTri(&img, a, l, {peak + S * 0.04f, S * 0.92f}, C(150, 136, 116));  // lit face
+        // snow cap
+        float capY = top + S * 0.22f;
+        float t = (capY - top) / (S * 0.92f - top);
+        Vector2 cl{peak + (l.x - peak) * t, capY}, cr{peak + (r.x - peak) * t, capY};
+        ImgTri(&img, a, cl, cr, C(236, 238, 242));
+        ImgTri(&img, cl, {peak - S * 0.02f, capY + S * 0.06f}, {peak, capY}, C(236, 238, 242));
+        ImgTri(&img, {peak, capY}, {peak + S * 0.05f, capY + S * 0.05f}, cr, C(210, 214, 222));
+        if (v == 1) {  // a second, smaller peak
+            Vector2 a2{x + S * 0.72f, S * 0.38f};
+            ImgTri(&img, a2, {x + S * 0.45f, S * 0.92f}, {x + S - 2, S * 0.92f}, C(112, 100, 86));
+            ImgTri(&img, a2, {x + S * 0.45f, S * 0.92f}, {x + S * 0.74f, S * 0.92f}, C(140, 126, 108));
+        }
+    }
+    // hill: a soft bump with a lit side
+    {
+        float x = ox(GHill);
+        for (int i = 0; i < 24; ++i) {
+            float t = i / 23.f;
+            float h = std::sin(t * PI) * S * 0.38f;
+            Color c = t < 0.45f ? C(150, 140, 92) : C(118, 112, 72);
+            ImageDrawRectangle(&img, (int)(x + 6 + t * (S - 12)), (int)(S * 0.86f - h), (int)(S / 22) + 1, (int)h, c);
+        }
+        ImageDrawLineEx(&img, {x + 6, S * 0.86f}, {x + S - 6, S * 0.86f}, 3, C(95, 90, 60, 200));
+    }
+    // reeds
+    {
+        float x = ox(GReeds);
+        for (int i = 0; i < 9; ++i) {
+            float bx = x + S * 0.2f + i * S * 0.07f;
+            float h = S * (0.35f + 0.25f * ((i * 37) % 7) / 7.f);
+            ImageDrawLineEx(&img, {bx, S * 0.85f}, {bx + (i % 3 - 1) * 4.f, S * 0.85f - h}, 3, C(90, 110, 70));
+        }
+        ImageDrawRectangle(&img, (int)(x + S * 0.15f), (int)(S * 0.85f), (int)(S * 0.7f), 4, C(70, 100, 110, 200));
+    }
+    // palm
+    {
+        float x = ox(GPalm), cx = x + S * 0.5f;
+        ImageDrawLineEx(&img, {cx, S * 0.92f}, {cx + 6, S * 0.3f}, 7, C(120, 90, 55));
+        for (int k = 0; k < 6; ++k) {
+            float an = -PI * 0.95f + k * PI * 0.38f;
+            ImageDrawLineEx(&img, {cx + 6, S * 0.3f}, {cx + 6 + std::cos(an) * S * 0.3f, S * 0.3f + std::sin(an) * S * 0.18f + S * 0.08f}, 6, C(70, 120, 50));
+        }
+    }
+    // dune
+    {
+        float x = ox(GDune);
+        for (int i = 0; i < 30; ++i) {
+            float t = i / 29.f;
+            float h = std::pow(std::sin(t * PI), 0.8f) * S * 0.22f * (t < 0.6f ? 1.f : 0.8f);
+            Color c = t < 0.6f ? C(222, 196, 140) : C(196, 168, 112);
+            ImageDrawRectangle(&img, (int)(x + 4 + t * (S - 8)), (int)(S * 0.8f - h), (int)(S / 28) + 1, (int)h, c);
+        }
+    }
+    ImageResize(&img, kAtlasCell * GGlyphCount, kAtlasCell);
+    atlas_ = LoadTextureFromImage(img);
+    GenTextureMipmaps(&atlas_);
+    SetTextureFilter(atlas_, TEXTURE_FILTER_TRILINEAR);
+    UnloadImage(img);
+}
+
+void MapRenderer::BuildGlyphs(World& w) {
+    glyphs_.clear();
+    const int step = 6;
+    std::mt19937 rng(77);
+    std::uniform_real_distribution<float> U(0.f, 1.f);
+    for (int gy = step / 2; gy < w.map.height; gy += step)
+        for (int gx = step / 2; gx < w.map.width; gx += step) {
+            float x = gx + (U(rng) - 0.5f) * step * 0.9f, y = gy + (U(rng) - 0.5f) * step * 0.9f;
+            int xi = (int)x, yi = (int)y;
+            if (xi < 0 || yi < 0 || xi >= w.map.width || yi >= w.map.height) continue;
+            size_t i = (size_t)yi * w.map.width + xi;
+            uint8_t kind = w.map.kind[i];
+            if (kind == 1) continue;
+            float lat = (float)(w.map.lat0 - y / w.map.pxPerLat);
+            float n = Fbm(x * 0.025f, y * 0.025f, 5, 3);
+            float r = U(rng);
+            Glyph g{x, y, 4.f, 0, (uint8_t)(200 + U(rng) * 55), -1};
+            if (kind == 2) {  // wasteland: deserts in the south, bare mountains elsewhere
+                if (lat < 37.f) { if (r < 0.25f) { g.type = GDune; g.size = 9.f; } else continue; }
+                else if (r < 0.5f) { g.type = r < 0.25f ? GMountain1 : GMountain2; g.size = 9.f; }
+                else continue;
+                glyphs_.push_back(g);
+                continue;
+            }
+            int id = w.map.ids[i];
+            if (id >= (int)w.provinces.size()) continue;
+            const Province& p = w.provinces[id];
+            if (std::hypot(x - p.cityX, y - p.cityY) < 5.f) continue;  // leave room for the town
+            g.province = (int16_t)id;
+            bool north = lat > 54.f;
+            switch (p.terrain) {
+                case Terrain::Forest:
+                    if (r > 0.25f + (0.5f - n) * 0.5f) continue;
+                    g.type = (north || r < 0.15f) ? (r < 0.1f ? GConifer2 : GTreeConifer) : (r < 0.4f ? GTreeLeaf1 : GTreeLeaf2);
+                    g.size = 4.2f + U(rng) * 1.4f;
+                    break;
+                case Terrain::Mountains:
+                    if (r < 0.55f) { g.type = r < 0.3f ? GMountain1 : GMountain2; g.size = 8.f + U(rng) * 4.f; }
+                    else if (r < 0.75f) { g.type = GTreeConifer; g.size = 3.8f; }
+                    else continue;
+                    break;
+                case Terrain::Hills:
+                    if (r < 0.32f) { g.type = GHill; g.size = 6.5f + U(rng) * 2.f; }
+                    else if (r < 0.45f) { g.type = lat < 42 ? GTreeLeaf2 : GTreeLeaf1; g.size = 3.8f; }
+                    else continue;
+                    break;
+                case Terrain::Marsh:
+                    if (r < 0.3f) { g.type = GReeds; g.size = 4.f; }
+                    else if (r < 0.38f) { g.type = GTreeLeaf1; g.size = 3.6f; }
+                    else continue;
+                    break;
+                case Terrain::Steppe:
+                    if (lat < 34.f && r < 0.06f) { g.type = GPalm; g.size = 4.5f; }
+                    else if (r < 0.03f) { g.type = GTreeLeaf2; g.size = 3.4f; }
+                    else continue;
+                    break;
+                default:  // plains: scattered groves
+                    if (n > 0.55f && r < 0.22f) { g.type = north ? GTreeConifer : GTreeLeaf1; g.size = 3.6f + U(rng); }
+                    else if (lat < 33.f && r < 0.05f) { g.type = GPalm; g.size = 4.2f; }
+                    else continue;
+                    break;
+            }
+            glyphs_.push_back(g);
+        }
+    std::sort(glyphs_.begin(), glyphs_.end(), [](const Glyph& a, const Glyph& b) { return a.y < b.y; });
+}
+
+void MapRenderer::DrawGlyphs(World& w, const Camera2D& cam) {
+    if (cam.zoom < 1.5f) return;
+    float a = std::clamp((cam.zoom - 1.5f) / 0.9f, 0.f, 1.f);
+    Vector2 tl = GetScreenToWorld2D({0, 0}, cam), br = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, cam);
+    auto lo = std::lower_bound(glyphs_.begin(), glyphs_.end(), tl.y - 12.f, [](const Glyph& g, float y) { return g.y < y; });
+    const float cs = (float)kAtlasCell;
+    for (auto it = lo; it != glyphs_.end() && it->y < br.y + 12.f; ++it) {
+        const Glyph& g = *it;
+        if (g.x < tl.x - 12.f || g.x > br.x + 12.f) continue;
+        float snow = g.province >= 0 && (size_t)g.province < provSnow_.size() ? provSnow_[g.province] : 0.f;
+        float b = g.shade / 255.f;
+        Color tint{(unsigned char)(255 * b), (unsigned char)(255 * b), (unsigned char)(255 * b), (unsigned char)(255 * a)};
+        if (snow > 0.05f && g.type != GDune && g.type != GPalm) {
+            float k = snow * 0.55f;
+            tint.r = (unsigned char)(tint.r + (235 - tint.r) * k);
+            tint.g = (unsigned char)(tint.g + (240 - tint.g) * k);
+            tint.b = (unsigned char)(tint.b + (250 - tint.b) * k);
+        }
+        Rectangle src{g.type * cs, 0, cs, cs};
+        Rectangle dst{g.x - g.size / 2, g.y - g.size * 0.85f, g.size, g.size};
+        DrawTexturePro(atlas_, src, dst, {0, 0}, 0, tint);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// towns: grey houses with coloured roofs; bigger population, bigger town
+void MapRenderer::BuildCities(World& w) {
+    towns_.assign(w.provinces.size(), {});
+    static const Color roofs[] = {{168, 64, 48, 255}, {150, 72, 52, 255}, {120, 82, 60, 255}, {92, 96, 112, 255},
+                                  {186, 112, 64, 255}, {140, 50, 44, 255}, {110, 110, 120, 255}, {170, 90, 70, 255}};
+    for (auto& p : w.provinces) {
+        if (p.sea) continue;
+        std::mt19937 rng(p.id * 7919 + 13);
+        std::uniform_real_distribution<float> U(0.f, 1.f);
+        int n = std::clamp((int)(p.population / 11000.0), 4, 90);
+        bool capital = false;
+        for (auto& c : w.countries) if (c.capital == p.id) capital = true;
+        if (capital) n = (int)(n * 1.35f);
+        auto& T = towns_[p.id];
+        const float golden = 2.39996f;
+        float southern = std::clamp((44.f - w.ProvinceLat(p)) / 6.f, 0.f, 1.f);  // flat whitewashed roofs in the south
+        for (int i = 0; i < n; ++i) {
+            float rad = 0.62f * std::sqrt((float)i + 0.5f) + U(rng) * 0.35f;
+            float an = i * golden + U(rng) * 0.3f;
+            float x = p.cityX + std::cos(an) * rad, y = p.cityY + std::sin(an) * rad * 0.8f;
+            int at = w.map.At((int)x, (int)y);
+            if (at != p.id) continue;
+            House h;
+            h.x = x; h.y = y;
+            h.w = 0.55f + U(rng) * 0.45f;
+            h.h = 0.45f + U(rng) * 0.35f;
+            Color rc = roofs[(int)(U(rng) * 8) % 8];
+            if (U(rng) < southern * 0.7f) rc = Color{(unsigned char)(200 + U(rng) * 30), (unsigned char)(170 + U(rng) * 30), (unsigned char)(130 + U(rng) * 20), 255};
+            h.roof = rc;
+            h.kind = 0;
+            T.push_back(h);
+        }
+        // a church (cathedral in capitals) near the centre
+        House c{p.cityX + 0.2f, p.cityY - 0.3f, capital ? 1.4f : 0.9f, capital ? 1.0f : 0.7f, Color{90, 96, 110, 255}, 1};
+        T.push_back(c);
+        std::sort(T.begin(), T.end(), [](const House& a, const House& b) { return a.y < b.y; });
+    }
+}
+
+void MapRenderer::DrawTowns(World& w, const Camera2D& cam) {
+    if (cam.zoom < 2.6f) return;
+    float a = std::clamp((cam.zoom - 2.6f) / 0.8f, 0.f, 1.f);
+    unsigned char A = (unsigned char)(255 * a);
+    Vector2 tl = GetScreenToWorld2D({0, 0}, cam), br = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, cam);
+    for (auto& p : w.provinces) {
+        if (p.sea || p.cityX < tl.x - 15 || p.cityX > br.x + 15 || p.cityY < tl.y - 15 || p.cityY > br.y + 15) continue;
+        float snow = (size_t)p.id < provSnow_.size() ? provSnow_[p.id] : 0.f;
+        // fortifications
+        if (p.fort > 0) {
+            float rr = 0.7f * std::sqrt((float)towns_[p.id].size()) + 1.2f;
+            DrawPolyLinesEx({p.cityX, p.cityY}, 6 + p.fort, rr, 15.f, 0.22f + 0.05f * p.fort, Color{70, 64, 56, A});
+        }
+        for (auto& h : towns_[p.id]) {
+            Color wall{(unsigned char)158, (unsigned char)154, (unsigned char)146, A};
+            Color roof = h.roof;
+            if (snow > 0.3f) roof = Color{(unsigned char)(roof.r + (236 - roof.r) * 0.7f), (unsigned char)(roof.g + (238 - roof.g) * 0.7f), (unsigned char)(roof.b + (244 - roof.b) * 0.7f), 255};
+            roof.a = A;
+            DrawRectangleRec({h.x - h.w / 2 + 0.12f, h.y - h.h / 2 + 0.12f, h.w, h.h}, Color{0, 0, 0, (unsigned char)(70 * a)});  // shadow
+            DrawRectangleRec({h.x - h.w / 2, h.y - h.h / 2, h.w, h.h}, wall);
+            DrawRectangleRec({h.x - h.w / 2, h.y - h.h / 2, h.w, h.h * 0.55f}, roof);
+            if (h.kind == 1) {  // church tower with spire
+                DrawRectangleRec({h.x + h.w / 2 - 0.35f, h.y - h.h / 2 - 0.6f, 0.35f, h.h + 0.6f}, Color{140, 136, 128, A});
+                DrawTriangle({h.x + h.w / 2 - 0.175f, h.y - h.h / 2 - 1.3f}, {h.x + h.w / 2 - 0.4f, h.y - h.h / 2 - 0.55f},
+                             {h.x + h.w / 2 + 0.05f, h.y - h.h / 2 - 0.55f}, Color{80, 110, 100, A});
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -378,7 +661,7 @@ void MapRenderer::UpdateLut(World& w, MapMode mode, ProvinceId hovered, Province
     if (selected >= 0 && w.provinces[selected].owner >= 0 && (mode == MapMode::Diplomacy) && (w.observerMode || pov < 0))
         pov = w.provinces[selected].owner;
     static const Color3 resCol[GoodCount] = {{220, 200, 80}, {60, 120, 50}, {110, 110, 130}, {40, 40, 40}, {150, 100, 60}, {235, 235, 230},
-                                             {140, 30, 70}, {200, 200, 120}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+                                             {140, 30, 70}, {200, 200, 120}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
     double maxPop = 1;
     for (auto& p : w.provinces) if (!p.sea) maxPop = std::max(maxPop, p.population);
     for (auto& p : w.provinces) {
@@ -426,6 +709,11 @@ void MapRenderer::UpdateLut(World& w, MapMode mode, ProvinceId hovered, Province
             default: break;
         }
         set(p.id, 0, fill, a);
+        {
+            Season se = w.SeasonAt(p.id);
+            set(p.id, 3, Color3{0, (uint8_t)(se.mud * 255), 0}, (uint8_t)(se.snow * 255));
+            if ((size_t)p.id < provSnow_.size()) provSnow_[p.id] = se.snow;
+        }
         int o = p.owner + 1;
         set(p.id, 1, Color3{(uint8_t)(o & 0xFF), (uint8_t)(o >> 8), 0}, 255);
         if (p.controller != p.owner && p.controller >= 0 && (mode == MapMode::Political || mode == MapMode::Diplomacy))
@@ -548,7 +836,7 @@ void MapRenderer::DrawLabels(World& w, const Camera2D& cam) {
 }
 
 void MapRenderer::DrawCities(World& w, const Camera2D& cam) {
-    if (cam.zoom < 1.2f) return;
+    if (cam.zoom < 1.2f || cam.zoom > 3.2f) return;
     float r = 2.0f / cam.zoom;
     for (auto& p : w.provinces) {
         if (p.sea || p.owner < 0) continue;
@@ -626,6 +914,8 @@ void MapRenderer::Draw(World& w, const Camera2D& cam, MapMode mode, ProvinceId h
     DrawTexturePro(idTex_, {0, 0, (float)w.map.width, (float)w.map.height}, {0, 0, (float)w.map.width, (float)w.map.height}, {0, 0}, 0, WHITE);
     EndShaderMode();
 
+    DrawGlyphs(w, cam);
+    DrawTowns(w, cam);
     DrawCities(w, cam);
     if (mode == MapMode::Political || mode == MapMode::Diplomacy) DrawLabels(w, cam);
     DrawPaths(w, cam, selectedArmies, time);
@@ -723,7 +1013,14 @@ void MapRenderer::DrawOverlays(World& w, const Camera2D& cam, const std::vector<
         bool sel = std::find(selectedArmies.begin(), selectedArmies.end(), a.id) != selectedArmies.end();
         bool hostile = !w.observerMode && w.player >= 0 && w.AtWar(w.player, a.owner);
         float scale = std::clamp(0.75f + cam.zoom * 0.08f, 0.8f, 1.15f);
-        float bw = 62 * scale, bh = 20 * scale;
+        float bh = 20 * scale;
+        int men = w.ArmyMen(a);
+        char buf[32];
+        if (men >= 10000) std::snprintf(buf, sizeof buf, "%.0fk", men / 1000.0);
+        else std::snprintf(buf, sizeof buf, "%.1fk", men / 1000.0);
+        float fs = 15.f * scale;
+        Vector2 ts = MeasureTextEx(textFont_, buf, fs, 0);
+        float bw = bh * 1.2f + bh * 0.9f + ts.x + 14;
         Rectangle r{s.x - bw / 2, s.y - bh / 2 + stack * (bh + 3), bw, bh};
         markers_.push_back({a.id, r});
         Color border = sel ? Color{255, 215, 80, 255} : hostile ? Color{230, 60, 50, 255} : Color{25, 20, 15, 255};
@@ -738,12 +1035,6 @@ void MapRenderer::DrawOverlays(World& w, const Camera2D& cam, const std::vector<
         if (counts[2] > counts[dom]) dom = 2;
         Rectangle sym{flag.x + flag.width + 3, r.y + 4, bh * 0.9f, r.height - 8};
         DrawUnitSymbol(sym, (UnitCategory)dom, Color{235, 225, 200, 255});
-        int men = w.ArmyMen(a);
-        char buf[32];
-        if (men >= 10000) std::snprintf(buf, sizeof buf, "%.0fk", men / 1000.0);
-        else std::snprintf(buf, sizeof buf, "%.1fk", men / 1000.0);
-        float fs = 15.f * scale;
-        Vector2 ts = MeasureTextEx(textFont_, buf, fs, 0);
         DrawTextEx(textFont_, buf, {r.x + r.width - ts.x - 4, r.y + (r.height - ts.y) / 2}, fs, 0,
                    a.retreatDays > 0 ? Color{180, 180, 180, 255} : Color{250, 240, 215, 255});
         // morale bar
